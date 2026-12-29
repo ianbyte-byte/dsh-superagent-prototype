@@ -35,8 +35,8 @@ import {
 	within,
 } from "@earendil-works/pi-roam/v1/testing";
 import type { ConversationView, EntryRecord } from "@earendil-works/pi-roam/v1/web";
-import { type MemberId, MemberKind, type TaskId, TaskKind, Team } from "../contract.ts";
-import { ROSTER } from "../roster.ts";
+import { MemberConfigKind, type MemberId, MemberKind, OfficeKind, type TaskId, TaskKind, Team } from "../contract.ts";
+import { DEFAULT_NORMS, ROSTER } from "../roster.ts";
 
 const ROOT = fileURLToPath(new URL("../", import.meta.url));
 
@@ -236,23 +236,175 @@ describe("a new team", () => {
 			});
 			assert.equal(session.parent, team);
 			assert.equal(session.name, spec.name);
-			// Its role instructions live in its own session.
+			// Its role setting and working method live in its own session as two instructions things.
+			// (The team's "团队工作规范" comes down to the session too.)
 			const instructions = await asServer((ctx) => listRows(ctx, member.session, InstructionsKind.name));
-			assert.equal(instructions.length, 1);
-			const text = await asServer(async (ctx) => {
-				const ref = await ctx.get(InstructionsKind.contract, {
-					workspace: member.session,
-					thing: instructions[0]!.thing,
-				});
+			assert.deepEqual(
+				instructions
+					.map((row) => row.name)
+					.filter((name) => name !== "团队工作规范")
+					.sort(),
+				["工作方法", "角色设定"],
+			);
+			const texts = await asServer(async (ctx) => {
+				const out: Record<string, string> = {};
+				for (const row of instructions) {
+					const ref = await ctx.get(InstructionsKind.contract, {
+						workspace: member.session,
+						thing: row.thing,
+					});
+					try {
+						out[row.name] = ref.text!.value;
+					} finally {
+						ref.release();
+					}
+				}
+				return out;
+			});
+			assert.ok(texts.角色设定!.includes(spec.assistant ? "团队助理" : spec.name));
+			assert.ok(texts.工作方法!.includes(spec.name));
+			// Its capability configuration lives in the team, empty until the workbench edits it.
+			const configs = await asServer((ctx) => listRows(ctx, team, MemberConfigKind.name));
+			const config = configs.find((row) => row.name === `${spec.name} · 能力配置`);
+			assert.ok(config !== undefined, `${spec.name} has a capability configuration`);
+			const state = await asServer(async (ctx) => {
+				const ref = await ctx.get(MemberConfigKind.contract, { workspace: team, thing: config.thing });
 				try {
-					return ref.text!.value;
+					return {
+						member: ref.member!.value,
+						session: ref.session!.value,
+						toolbox: ref.toolbox!.value,
+						knowledge: ref.knowledge!.value,
+					};
 				} finally {
 					ref.release();
 				}
 			});
-			assert.ok(text.includes(spec.name));
+			assert.equal(state.member, row.thing);
+			assert.equal(state.session, member.session);
+			assert.deepEqual(state.toolbox, []);
+			assert.deepEqual(state.knowledge, []);
 		}
 		assert.equal(sessions.size, ROSTER.length, "each member has a session of its own");
+
+		// The team workspace carries the team's working norms and its office.
+		const teamInstructions = await asServer((ctx) => listRows(ctx, team, InstructionsKind.name));
+		assert.deepEqual(
+			teamInstructions.map((row) => row.name),
+			["团队工作规范"],
+		);
+		const norms = await asServer(async (ctx) => {
+			const ref = await ctx.get(InstructionsKind.contract, {
+				workspace: team,
+				thing: teamInstructions[0]!.thing,
+			});
+			try {
+				return ref.text!.value;
+			} finally {
+				ref.release();
+			}
+		});
+		assert.equal(norms, DEFAULT_NORMS);
+		const offices = await asServer((ctx) => listRows(ctx, team, OfficeKind.name));
+		assert.equal(offices.length, 1);
+	});
+});
+
+describe("capability configuration and team office", () => {
+	it("adds and removes toolbox and knowledge items, and the office adds a member with its own session, role and configuration", async () => {
+		const assistant = await memberNamed("团队助理");
+		const configs = await asServer((ctx) => listRows(ctx, team, MemberConfigKind.name));
+		const assistantConfig = configs.find((row) => row.name === "团队助理 · 能力配置");
+		assert.ok(assistantConfig !== undefined);
+
+		// addTool, addKnowledge, removeTool and removeKnowledge on the assistant's configuration.
+		const made = await asServer(async (ctx) => {
+			const ref = await ctx.get(MemberConfigKind.contract, { workspace: team, thing: assistantConfig.thing });
+			try {
+				const tool = await ref.addTool!({ kind: "skill", name: "代码审查", detail: "审查改动" }, ctx);
+				const knowledge = await ref.addKnowledge!(
+					{ kind: "link", title: "团队规范", target: "https://example.com/norms" },
+					ctx,
+				);
+				return { tool, knowledge };
+			} finally {
+				ref.release();
+			}
+		});
+		assert.equal(made.tool.name, "代码审查");
+		assert.equal(made.knowledge.title, "团队规范");
+		const afterAdd = await asServer(async (ctx) => {
+			const ref = await ctx.get(MemberConfigKind.contract, { workspace: team, thing: assistantConfig.thing });
+			try {
+				return { toolbox: ref.toolbox!.value, knowledge: ref.knowledge!.value };
+			} finally {
+				ref.release();
+			}
+		});
+		assert.deepEqual(afterAdd.toolbox, [made.tool]);
+		assert.deepEqual(afterAdd.knowledge, [made.knowledge]);
+		await asServer(async (ctx) => {
+			const ref = await ctx.get(MemberConfigKind.contract, { workspace: team, thing: assistantConfig.thing });
+			try {
+				await ref.removeTool!({ id: made.tool.id }, ctx);
+				await ref.removeKnowledge!({ id: made.knowledge.id }, ctx);
+			} finally {
+				ref.release();
+			}
+		});
+		const afterRemove = await asServer(async (ctx) => {
+			const ref = await ctx.get(MemberConfigKind.contract, { workspace: team, thing: assistantConfig.thing });
+			try {
+				return { toolbox: ref.toolbox!.value, knowledge: ref.knowledge!.value };
+			} finally {
+				ref.release();
+			}
+		});
+		assert.deepEqual(afterRemove, { toolbox: [], knowledge: [] });
+
+		// The office adds a member: its session, its two instructions things, its member thing and its configuration.
+		const offices = await asServer((ctx) => listRows(ctx, team, OfficeKind.name));
+		const office = offices[0];
+		assert.ok(office !== undefined);
+		const added = await asServer(async (ctx) => {
+			const ref = await ctx.get(OfficeKind.contract, { workspace: team, thing: office.thing });
+			try {
+				return await ref.addMember!(
+					{ name: "安全工程师", role: "安全工程师", blurb: "负责安全评审。", duties: "审查改动中的安全风险。" },
+					ctx,
+				);
+			} finally {
+				ref.release();
+			}
+		});
+		const member = await memberOf(added.member);
+		assert.equal(member.name, "安全工程师");
+		assert.equal(member.role, "安全工程师");
+		assert.equal(member.session, added.session);
+		assert.equal(member.assistant, false);
+		const newInstructions = await asServer((ctx) => listRows(ctx, added.session, InstructionsKind.name));
+		assert.deepEqual(
+			newInstructions
+				.map((row) => row.name)
+				.filter((name) => name !== "团队工作规范")
+				.sort(),
+			["工作方法", "角色设定"],
+		);
+		const newConfigs = await asServer((ctx) => listRows(ctx, team, MemberConfigKind.name));
+		assert.ok(newConfigs.some((row) => row.name === "安全工程师 · 能力配置"));
+		// A second member of the same name is refused.
+		await assert.rejects(
+			asServer(async (ctx) => {
+				const ref = await ctx.get(OfficeKind.contract, { workspace: team, thing: office.thing });
+				try {
+					await ref.addMember!({ name: "安全工程师", role: "安全工程师", blurb: "重复。", duties: "重复。" }, ctx);
+				} finally {
+					ref.release();
+				}
+			}),
+			/already exists/,
+		);
+		assert.ok(assistant.id !== added.member);
 	});
 });
 

@@ -17,7 +17,15 @@ import {
 	testServer,
 } from "@earendil-works/pi-roam/v1/testing";
 import { fauxAssistantMessage, fauxText, fauxToolCall } from "@earendil-works/pi-roam/v1/worker";
-import { type MemberId, MemberKind, type TaskId, TaskKind } from "../contract.ts";
+import {
+	type KnowledgeId,
+	MemberConfigKind,
+	type MemberId,
+	MemberKind,
+	type TaskId,
+	TaskKind,
+	type ToolId,
+} from "../contract.ts";
 
 const ROOT = fileURLToPath(new URL("../", import.meta.url));
 
@@ -141,5 +149,69 @@ describe("the report tool", () => {
 		assert.equal(state.summary, "进展：回归用例已补充");
 		assert.deepEqual(state.artifacts, [{ path: "tests/login.test.ts", action: "created" }]);
 		assert.equal(state.seq, 1);
+	});
+});
+
+describe("the capability prompt section", () => {
+	it("renders a member's toolbox and knowledge base into its session's prompt", async () => {
+		const member = await asServer(async (ctx) => {
+			const things = await ctx.get(Things, {});
+			const { thing } = await makeThing(
+				things,
+				MemberKind,
+				{
+					workspace: h.workspace,
+					name: "开发工程师",
+					input: {
+						role: "开发工程师",
+						blurb: "负责实现改动。",
+						team: h.workspace,
+						session: h.session,
+						assistant: false,
+						order: 1,
+					},
+					by: { kind: "person", person: owner.person },
+				},
+				ctx,
+			);
+			return thing as MemberId;
+		});
+		const config = await asServer(async (ctx) => {
+			const things = await ctx.get(Things, {});
+			const { thing } = await makeThing(
+				things,
+				MemberConfigKind,
+				{
+					workspace: h.workspace,
+					name: "开发工程师 · 能力配置",
+					input: {
+						member,
+						session: h.session,
+						toolbox: [{ id: "tool-1" as ToolId, kind: "skill", name: "代码审查", detail: "审查改动" }],
+						knowledge: [
+							{
+								id: "know-1" as KnowledgeId,
+								kind: "link",
+								title: "团队规范",
+								target: "https://example.com/norms",
+							},
+						],
+					},
+					by: { kind: "person", person: owner.person },
+				},
+				ctx,
+			);
+			return thing;
+		});
+		await h.held(member, (held) => held.granted.has("read"), context);
+		await h.held(config, (held) => held.granted.has("read"), context);
+		h.respond([fauxAssistantMessage([fauxText("明白。")])]);
+		const asked = await h.ask("查看能力配置。", context);
+		assert.equal(asked.status, "done");
+		const section = h.sections().get("team-toolbox-knowledge") ?? "";
+		assert.ok(section.includes("代码审查"), section);
+		assert.ok(section.includes("审查改动"), section);
+		assert.ok(section.includes("团队规范"), section);
+		assert.ok(section.includes("https://example.com/norms"), section);
 	});
 });

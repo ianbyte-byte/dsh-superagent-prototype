@@ -1,7 +1,8 @@
-// The Agent Team app in a real page on a real server: at home the teams list opens a team; the team room shows the
-// rail with the assistant and the five specialists, the assistant's chat and the workbench; the three overview
-// screens switch from the rail and come back to the chat. A component test: no session worker is opened (the team
-// has no model), so the team assistant's chat shows its transcript without a run.
+// The Agent Team app in a real page on a real server: the teams home opens a team; the team room shows the rail
+// (pinned assistant, agent team), the team assistant's chat and the workbench; the workbench's Details tab lists the
+// recent tasks and artifacts and opens a task tab; the Capabilities tab edits the role setting and adds toolbox and
+// knowledge items; the Team norms tab edits the team's working norms; the Computer tab shows the session's computer.
+// A component test: no session worker is opened (the team has no model).
 
 import assert from "node:assert/strict";
 import { it } from "node:test";
@@ -10,7 +11,7 @@ import { componentPage } from "@earendil-works/pi-roam/v1/testing/component";
 import { PageView, usePageView } from "@earendil-works/pi-roam/v1/web";
 import { waitFor } from "@testing-library/dom";
 import { AgentTeamApp, TaskKind, Team } from "../contract.ts";
-import { ROSTER } from "../roster.ts";
+import { DEFAULT_NORMS, ROSTER } from "../roster.ts";
 
 /** The page the address shows, as the page frame draws it. */
 function Shown() {
@@ -22,7 +23,7 @@ function shows(text: string): boolean {
 	return [...document.querySelectorAll("body *")].some((node) => node.textContent?.trim() === text);
 }
 
-it("opens a team from the home list, shows the team room, and switches between the overview screens and the chat", async () => {
+it("opens a team, shows its workbench tabs, opens a task and configures capabilities and team norms", async () => {
 	let team: WorkspaceId | undefined;
 	const page = await componentPage({
 		as: "owner",
@@ -42,19 +43,27 @@ it("opens a team from the home list, shows the team room, and switches between t
 	const teamLink = await page.screen.findByRole("link", { name: /AgentTeam/ });
 	await page.user.click(teamLink);
 	await page.loaded();
-	// The team room: the rail's team (the assistant and the five specialists), the chat and the workbench.
+	// The team room: the rail (pinned assistant and the five specialists), the chat pill and the workbench.
 	await waitFor(
 		() => {
+			assert.ok(shows("Pinned"), "the pinned section");
+			assert.ok(shows("Agent team"), "the agent team section");
 			for (const spec of ROSTER) assert.ok(shows(spec.name), `the rail lists ${spec.name}`);
-			assert.ok(shows("Team assistant's workbench"), "the workbench title");
+			assert.ok(shows("Team assistant's workbench"), "the workbench tab");
+			assert.ok(document.querySelector("[data-agent-team-profile]") !== null, "the profile card");
+			assert.ok(document.querySelector("[data-agent-team-chat-pill]") !== null, "the chat pill");
 		},
 		{ timeout: 30000 },
 	);
-	assert.ok(document.querySelector("[data-agent-team-chat]") !== null, "the chat column");
-	assert.ok(document.querySelector("[data-agent-team-workbench]") !== null, "the workbench");
-	assert.ok(shows("Pick a task or a team member to see the workbench."), "no task picked yet");
 
-	// A task in the team workspace: the workbench opens on it (title, brief and status) and the task overview lists it.
+	// Details tab: recent tasks and artifacts start empty.
+	assert.ok(shows("Recent tasks"));
+	assert.ok(shows("Recent artifacts"));
+	assert.ok(shows("Waiting for your plan—ready to start"), "the empty tasks title");
+	assert.ok(shows("Assign work in the chat—progress will sync here"), "the empty tasks hint");
+	assert.ok(shows("Results will stay here"), "the empty artifacts title");
+
+	// A task in the team workspace: the Details tab lists it and a press opens its tab in the workbench.
 	const session = await page.things.makeWorkspace({
 		workspace: team!,
 		kind: "pi.sessions.session" as KindName,
@@ -77,37 +86,100 @@ it("opens a team from the home list, shows the team room, and switches between t
 			assistantSession: session,
 			status: "working",
 			summary: "",
-			artifacts: [],
+			artifacts: [{ path: "docs/plant-edm.md", action: "created" }],
 			createdAt: now,
 			updatedAt: now,
 			seq: 0,
 		},
 		by: { kind: "person", person: page.person },
 	});
-	await waitFor(() => assert.ok(shows("组件分析") && shows("梳理 plant-edm 的组件并排序。")), { timeout: 15000 });
+	await waitFor(() => assert.ok(document.querySelector("[data-agent-team-recent-task]") !== null), {
+		timeout: 15000,
+	});
+	assert.ok(shows("组件分析"), "the recent task's title");
+	assert.ok(document.querySelector("[data-agent-team-recent-artifact]") !== null, "the recent artifact");
+	await page.user.click(document.querySelector("[data-agent-team-recent-task]")!);
+	await waitFor(() => assert.ok(document.querySelector("[data-agent-team-task]") !== null));
 	assert.ok(shows("Working"), "the task's status word");
-	// The task overview from the rail.
+	assert.ok(shows("梳理 plant-edm 的组件并排序。"), "the task's brief");
+	// Back to the member's workbench from its tab.
+	await page.user.click(document.querySelector('[data-agent-team-wb-tab="member"]')!);
+	await waitFor(() => assert.ok(document.querySelector("[data-agent-team-profile]") !== null));
+
+	// Capabilities tab: role setting, toolbox and knowledge base.
+	await page.user.click(document.querySelector('[data-agent-team-subtab="ability"]')!);
+	await waitFor(() => assert.ok(document.querySelector("[data-agent-team-ability]") !== null));
+	assert.ok(shows("Role setting"));
+	assert.ok(shows("Toolbox"));
+	assert.ok(shows("Knowledge base"));
+	const roleText = document.querySelector("[data-agent-team-role-text]")?.textContent ?? "";
+	assert.ok(roleText.includes("团队助理"), "the role setting text");
+	assert.ok(shows("Equip it with tools and skills"));
+	assert.ok(shows("Build its knowledge base"));
+
+	// Add a toolbox item through its sheet.
+	await page.user.click(document.querySelector("[data-agent-team-add-tool]")!);
+	const toolName = await page.screen.findByLabelText("Name");
+	await page.user.type(toolName, "代码审查");
+	await page.user.click(document.querySelector("[data-agent-team-tool-submit]")!);
+	await waitFor(() => assert.ok(document.querySelector('[data-agent-team-tool="代码审查"]') !== null), {
+		timeout: 15000,
+	});
+	// Add a knowledge item through its sheet.
+	await page.user.click(document.querySelector("[data-agent-team-add-knowledge]")!);
+	await page.user.click(document.querySelector('[data-agent-team-knowledge-kind="link"]')!);
+	await page.user.type(await page.screen.findByLabelText("Title"), "团队规范");
+	await page.user.type(await page.screen.findByLabelText("Link"), "https://example.com/norms");
+	await page.user.click(document.querySelector("[data-agent-team-knowledge-submit]")!);
+	await waitFor(() => assert.ok(document.querySelector('[data-agent-team-knowledge="团队规范"]') !== null), {
+		timeout: 15000,
+	});
+
+	// "Chat" seeds the team assistant's composer with a configuration request.
+	await page.user.click(document.querySelector('[data-agent-team-go-chat="ability"]')!);
+	await waitFor(() => {
+		const composer = document.querySelector("[data-agent-team-composer]") as HTMLTextAreaElement | null;
+		assert.ok((composer?.value ?? "").includes("团队助理"), "the composer is seeded");
+	});
+
+	// Team norms tab: the team's working norms, edited in place.
+	await page.user.click(document.querySelector('[data-agent-team-subtab="norms"]')!);
+	await waitFor(() => assert.ok(document.querySelector("[data-agent-team-norms]") !== null));
+	const normsText = document.querySelector("[data-agent-team-norms-text]")?.textContent ?? "";
+	assert.equal(normsText, DEFAULT_NORMS);
+	await page.user.click(document.querySelector("[data-agent-team-edit-norms]")!);
+	await page.user.type(document.querySelector("[data-agent-team-norms-input]")!, "\n补充一条约定。");
+	await page.user.click(document.querySelector("[data-agent-team-save-norms]")!);
+	await waitFor(
+		() => {
+			const text = document.querySelector("[data-agent-team-norms-text]")?.textContent ?? "";
+			assert.ok(text.includes("补充一条约定。"), "the norms are saved");
+		},
+		{ timeout: 15000 },
+	);
+
+	// Computer tab: the member's computer, folder, model and session.
+	await page.user.click(document.querySelector('[data-agent-team-subtab="computer"]')!);
+	await waitFor(() => assert.ok(document.querySelector("[data-agent-team-computer]") !== null));
+	assert.ok(shows("Computer"));
+	assert.ok(shows("Working folder"));
+	assert.ok(shows("Model"));
+
+	// The overview screens from the rail, then back to the chat from the brand.
 	await page.user.click(document.querySelector('[data-agent-team-nav="tasks"]')!);
 	await waitFor(() => assert.ok(document.querySelector("[data-agent-team-tasks]") !== null));
-	assert.ok(shows("Tasks"));
 	assert.ok(document.querySelector("[data-agent-team-task-row]") !== null, "the task overview lists the task");
-	await page.screen.findByText("组件分析");
-	// The artifact space.
+	assert.strictEqual(document.querySelectorAll("[data-agent-team-column]").length, 4, "the board's four columns");
+	for (const label of ["In progress", "Completed", "Blocked", "Failed"])
+		assert.ok(shows(label), `the column ${label}`);
 	await page.user.click(document.querySelector('[data-agent-team-nav="artifacts"]')!);
 	await waitFor(() => assert.ok(document.querySelector("[data-agent-team-artifacts]") !== null));
-	assert.ok(shows("Artifacts"));
-	// The agent flow: you → the assistant → the specialists.
+	assert.ok(document.querySelector("[data-agent-team-artifact]") !== null, "the artifact space lists the artifact");
+	assert.ok(shows("Created by me"), "the artifacts' own tab");
 	await page.user.click(document.querySelector('[data-agent-team-nav="flow"]')!);
 	await waitFor(() => assert.ok(document.querySelector("[data-agent-team-flow]") !== null));
-	assert.ok(document.querySelector('[data-flow-node="user"]') !== null);
-	assert.ok(document.querySelector('[data-flow-node="assistant"]') !== null);
-	for (const spec of ROSTER.filter((member) => !member.assistant)) {
-		assert.ok(
-			[...document.querySelectorAll("[data-flow-node]")].some((node) => node.textContent?.includes(spec.name)),
-			`the flow names ${spec.name}`,
-		);
-	}
-	// Back to the team chat from the rail.
-	await page.user.click(document.querySelector('[data-agent-team-nav="team"]')!);
+	assert.ok(document.querySelector("[data-agent-team-flow-task]") !== null, "the flow lists the task");
+	assert.ok(document.querySelector("[data-agent-team-flow-new]") !== null, "the New flow button");
+	await page.user.click(document.querySelector("[data-agent-team-sidebar] button")!);
 	await waitFor(() => assert.ok(document.querySelector("[data-agent-team-chat]") !== null));
 });

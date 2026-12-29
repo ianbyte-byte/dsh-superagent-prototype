@@ -17,6 +17,7 @@ import {
 	sessionOf,
 	type ThingListRow,
 	ThingsList,
+	uuidv7,
 	type WorkspaceId,
 } from "@earendil-works/pi-roam/v1";
 import { type MachineId, ThisDevice } from "@earendil-works/pi-roam/v1/environments";
@@ -50,10 +51,15 @@ import {
 	AgentTeamApp,
 	type Artifact,
 	type DispatchResult,
+	type KnowledgeId,
+	type KnowledgeItem,
+	MemberConfigKind,
+	MemberConfigState,
 	type MemberId,
 	MemberKind,
 	MemberState,
 	type MemberState as MemberStateValue_,
+	OfficeKind,
 	type ReportResult,
 	type SendResult,
 	TaskKind,
@@ -61,9 +67,19 @@ import {
 	type TaskState as TaskStateValue_,
 	Team,
 	TeamsSelection,
+	type ToolboxItem,
+	type ToolId,
 } from "./contract.ts";
 import { agentTeamPlugin } from "./plugin.ts";
-import { dispatchMessage, ROSTER, reportMessage, roleInstructions } from "./roster.ts";
+import {
+	DEFAULT_NORMS,
+	dispatchMessage,
+	type MemberSpec,
+	methodInstructions,
+	ROSTER,
+	reportMessage,
+	rolePersona,
+} from "./roster.ts";
 
 /** A member's value until its `making` writes its own: never read before a make. */
 const EMPTY_MEMBER = {
@@ -106,6 +122,21 @@ const TaskStateValue = agentTeamPlugin.thingValue(TaskKind, "task-state", {
 	empty: EMPTY_TASK,
 });
 
+/** A member config's value until its `making` writes its own: never read before a make. */
+const EMPTY_CONFIG = {
+	member: "" as unknown as MemberId,
+	session: "" as unknown as SessionId,
+	toolbox: [],
+	knowledge: [],
+} as unknown as MemberConfigState;
+
+/** Each member config's state: written by its `making` from the make's input, retired with the config. */
+const MemberConfigValue = agentTeamPlugin.thingValue(MemberConfigKind, "config-state", {
+	version: 1,
+	schema: MemberConfigState,
+	empty: EMPTY_CONFIG,
+});
+
 /** Serves the team, member and task kinds on `host`. */
 export default defineFacet((host) => {
 	serveSelections(host, [TeamsSelection]);
@@ -140,7 +171,11 @@ export default defineFacet((host) => {
 				private: input.private ?? false,
 				opensWith: { kind: "app", app: AgentTeamApp },
 				requires,
-				things: [{ kind: SessionDefaultsKind, name: "Session defaults", input: { defaults }, fixed: true }],
+				things: [
+					{ kind: SessionDefaultsKind, name: "Session defaults", input: { defaults }, fixed: true },
+					{ kind: InstructionsKind, name: "团队工作规范", input: { text: DEFAULT_NORMS }, fixed: true },
+					{ kind: OfficeKind, name: "团队办公室", input: {}, fixed: true },
+				],
 			};
 		},
 		// After the team's commit: the roster's sessions, role instructions and member things. Safe to repeat: a member
@@ -240,6 +275,148 @@ export default defineFacet((host) => {
 			await TaskStateValue.start(thing, input, ctx);
 		},
 	});
+
+	thingServer(host, MemberConfigKind, {
+		values: [MemberConfigValue],
+		implement: ({ thing, self }) => {
+			const state = MemberConfigValue.at(self, thing);
+			return {
+				member: () => self.derive([state.value], ([s]) => s.member),
+				session: () => self.derive([state.value], ([s]) => s.session),
+				toolbox: () => self.derive([state.value], ([s]) => s.toolbox),
+				knowledge: () => self.derive([state.value], ([s]) => s.knowledge),
+				addTool: async (args, ctx) => {
+					// Made here: the item's id is minted with uuidv7, like every id of the plugin's own.
+					const made: ToolboxItem = {
+						id: uuidv7() as ToolId,
+						kind: args.kind,
+						name: args.name,
+						detail: args.detail ?? "",
+					};
+					await state.update((s) => ({ ...s, toolbox: [...s.toolbox, made] }), ctx);
+					return made;
+				},
+				removeTool: async (args, ctx) => {
+					await state.update((s) => ({ ...s, toolbox: s.toolbox.filter((item) => item.id !== args.id) }), ctx);
+					return null;
+				},
+				addKnowledge: async (args, ctx) => {
+					// Made here: the item's id is minted with uuidv7, like every id of the plugin's own.
+					const made: KnowledgeItem = {
+						id: uuidv7() as KnowledgeId,
+						kind: args.kind,
+						title: args.title,
+						target: args.target,
+					};
+					await state.update((s) => ({ ...s, knowledge: [...s.knowledge, made] }), ctx);
+					return made;
+				},
+				removeKnowledge: async (args, ctx) => {
+					await state.update((s) => ({ ...s, knowledge: s.knowledge.filter((item) => item.id !== args.id) }), ctx);
+					return null;
+				},
+			};
+		},
+		making: async ({ thing, input }, ctx) => {
+			await MemberConfigValue.start(
+				thing,
+				{
+					member: input.member,
+					session: input.session,
+					toolbox: input.toolbox ?? [],
+					knowledge: input.knowledge ?? [],
+				},
+				ctx,
+			);
+		},
+	});
+
+	thingServer(host, OfficeKind, {
+		implement: ({ workspace, caller, self }) => {
+			const runtime = self.registry(ServerRuntime);
+			return {
+				addMember: (args, ctx) =>
+					runtime.value.host.root(async (root) => {
+						const things = await root.get(Things, {});
+						const existing = await listThings(root, workspace, MemberKind.name);
+						const name = args.name.trim();
+						if (existing.some((row) => row.name === name))
+							throw invalid("args", `agent-team: a member named "${name}" already exists`);
+						// The new member goes after the last one in the sidebar.
+						let order = 0;
+						for (const row of existing) {
+							const ref = await root.get(MemberKind.contract, { workspace, thing: row.thing });
+							try {
+								order = Math.max(order, ref.order!.value);
+							} finally {
+								ref.release();
+							}
+						}
+						const spec: MemberSpec = {
+							name,
+							role: args.role.trim(),
+							blurb: args.blurb.trim(),
+							assistant: false,
+							order: order + 1,
+							duties: args.duties.trim(),
+						};
+						const by: Source =
+							caller.kind === "person"
+								? { kind: "person", person: caller.person }
+								: { kind: "plugin", plugin: agentTeamPlugin.name };
+						const { workspace: sessionWs } = await makeWorkspace(
+							things,
+							SessionWorkspace,
+							{ workspace, name: spec.name, input: {}, by },
+							root,
+						);
+						const session = sessionOf(sessionWs);
+						await makeThing(
+							things,
+							InstructionsKind,
+							{ workspace: session, name: "角色设定", input: { text: rolePersona(spec) }, by },
+							root,
+						);
+						await makeThing(
+							things,
+							InstructionsKind,
+							{ workspace: session, name: "工作方法", input: { text: methodInstructions(spec) }, by },
+							root,
+						);
+						const { thing: member } = await makeThing(
+							things,
+							MemberKind,
+							{
+								workspace,
+								name: spec.name,
+								input: {
+									role: spec.role,
+									blurb: spec.blurb,
+									team: workspace,
+									session,
+									assistant: false,
+									order: spec.order,
+								},
+								by,
+							},
+							root,
+						);
+						await makeThing(
+							things,
+							MemberConfigKind,
+							{
+								workspace,
+								name: `${spec.name} · 能力配置`,
+								input: { member, session, toolbox: [], knowledge: [] },
+								by,
+							},
+							root,
+						);
+						return { member, session };
+					}, ctx),
+			};
+		},
+	});
 });
 
 /**
@@ -262,10 +439,16 @@ async function setupTeam(team: WorkspaceId, by: Source, ctx: Ctx<PiRoamPrincipal
 		await makeThing(
 			things,
 			InstructionsKind,
-			{ workspace: session, name: "Role", input: { text: roleInstructions(spec) }, by },
+			{ workspace: session, name: "角色设定", input: { text: rolePersona(spec) }, by },
 			ctx,
 		);
 		await makeThing(
+			things,
+			InstructionsKind,
+			{ workspace: session, name: "工作方法", input: { text: methodInstructions(spec) }, by },
+			ctx,
+		);
+		const { thing: member } = await makeThing(
 			things,
 			MemberKind,
 			{
@@ -279,6 +462,17 @@ async function setupTeam(team: WorkspaceId, by: Source, ctx: Ctx<PiRoamPrincipal
 					assistant: spec.assistant,
 					order: spec.order,
 				},
+				by,
+			},
+			ctx,
+		);
+		await makeThing(
+			things,
+			MemberConfigKind,
+			{
+				workspace: team,
+				name: `${spec.name} · 能力配置`,
+				input: { member, session, toolbox: [], knowledge: [] },
 				by,
 			},
 			ctx,

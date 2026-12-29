@@ -8,8 +8,10 @@ import {
 	bool,
 	EpochMs,
 	editor,
+	type IdOf,
 	int,
 	method,
+	nul,
 	obj,
 	oneOf,
 	opt,
@@ -214,6 +216,139 @@ export const TaskKind = agentTeamPlugin.thing("task", {
 		},
 	},
 	input: TaskState,
+});
+
+/** A toolbox item's id. */
+export type ToolId = Brand<string, "dsh.agentteam.tool">;
+export const ToolId = str<ToolId>();
+
+/** A knowledge item's id. */
+export type KnowledgeId = Brand<string, "dsh.agentteam.knowledge">;
+export const KnowledgeId = str<KnowledgeId>();
+
+/** What a toolbox item is: a plugin, a skill or an MCP server. */
+export const ToolKind = oneOf("plugin", "skill", "mcp");
+export type ToolKind = Static<typeof ToolKind>;
+
+/** One item of a member's toolbox: what the team equipped it with (injected into its prompt). */
+export const ToolboxItem = obj({
+	id: ToolId,
+	kind: ToolKind,
+	name: str({ min: 1, max: 200 }),
+	detail: str({ max: 1000 }),
+});
+export type ToolboxItem = Static<typeof ToolboxItem>;
+
+/** What a knowledge item is: a file or a link. */
+export const KnowledgeKind = oneOf("file", "link");
+export type KnowledgeKind = Static<typeof KnowledgeKind>;
+
+/** One item of a member's knowledge base: a file or link the member can consult (injected into its prompt). */
+export const KnowledgeItem = obj({
+	id: KnowledgeId,
+	kind: KnowledgeKind,
+	title: str({ min: 1, max: 200 }),
+	target: str({ min: 1, max: 1000 }),
+});
+export type KnowledgeItem = Static<typeof KnowledgeItem>;
+
+const CONFIG_FIELDS = {
+	member: MemberId,
+	session: SessionId,
+	toolbox: arr(ToolboxItem, { max: 50 }),
+	knowledge: arr(KnowledgeItem, { max: 50 }),
+};
+
+/** A member's capability configuration: the member it configures, its toolbox and its knowledge base. */
+export const MemberConfigState = obj(CONFIG_FIELDS);
+export type MemberConfigState = Static<typeof MemberConfigState>;
+
+/** A member config's id. */
+export type MemberConfigId = IdOf<typeof MemberConfigKind>;
+export const MemberConfigId = str<MemberConfigId>();
+
+/**
+ * A member's capability configuration (`dsh.agentteam.member-config`): one thing per member in its team workspace,
+ * holding the toolbox and knowledge base the workbench's capability tab edits. Its items are rendered into that
+ * member's session prompt (the worker facet's prompt section), so adding one really equips the member.
+ */
+export const MemberConfigKind = agentTeamPlugin.thing("member-config", {
+	version: 1,
+	make: { atLeast: editor },
+	state: CONFIG_FIELDS,
+	methods: {
+		/** Adds a toolbox item; answers the item made. */
+		addTool: method(
+			obj({ kind: ToolKind, name: str({ min: 1, max: 200 }), detail: opt(str({ max: 1000 })) }),
+			ToolboxItem,
+		),
+		/** Removes a toolbox item. */
+		removeTool: method(obj({ id: ToolId }), nul()),
+		/** Adds a knowledge item; answers the item made. */
+		addKnowledge: method(
+			obj({ kind: KnowledgeKind, title: str({ min: 1, max: 200 }), target: str({ min: 1, max: 1000 }) }),
+			KnowledgeItem,
+		),
+		/** Removes a knowledge item. */
+		removeKnowledge: method(obj({ id: KnowledgeId }), nul()),
+	},
+	ticks: {
+		read: {
+			label: messages.message("tickConfigRead"),
+			gives: ["member", "session", "toolbox", "knowledge"],
+			atLeast: viewer,
+		},
+		edit: {
+			label: messages.message("tickConfigEdit"),
+			gives: ["read", "addTool", "removeTool", "addKnowledge", "removeKnowledge"],
+			atLeast: editor,
+		},
+	},
+	input: obj({
+		member: MemberId,
+		session: SessionId,
+		toolbox: opt(arr(ToolboxItem, { max: 50 })),
+		knowledge: opt(arr(KnowledgeItem, { max: 50 })),
+	}),
+});
+
+/** What adding a team member takes: its name, role, blurb and duties. */
+export const AddMember = obj({
+	name: str({ min: 1, max: 200 }),
+	role: str({ min: 1, max: 200 }),
+	blurb: str({ min: 1, max: 600 }),
+	duties: str({ min: 1, max: 2000 }),
+});
+export type AddMember = Static<typeof AddMember>;
+
+/** What adding a team member answers: its member thing and its own session. */
+export const AddedMember = obj({ member: MemberId, session: SessionId });
+export type AddedMember = Static<typeof AddedMember>;
+
+/** A team office's id. */
+export type OfficeId = IdOf<typeof OfficeKind>;
+export const OfficeId = str<OfficeId>();
+
+/**
+ * A team's office (`dsh.agentteam.office`): one per team workspace. Its `addMember` method (people at Editor) sets a
+ * new member up as the server: its own session, its role setting and working method, its member thing and its
+ * capability configuration.
+ */
+export const OfficeKind = agentTeamPlugin.thing("office", {
+	version: 1,
+	make: { atLeast: editor },
+	methods: {
+		/** Adds a member to this office's team; answers its member thing and its session. */
+		addMember: method(AddMember, AddedMember),
+	},
+	ticks: {
+		edit: {
+			label: messages.message("tickOfficeEdit"),
+			gives: ["addMember"],
+			atLeast: editor,
+		},
+	},
+	input: obj({}),
 });
 
 /** Every team the reader may open, newest activity first: the Agent Team app's home list. */

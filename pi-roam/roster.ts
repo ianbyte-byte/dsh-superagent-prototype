@@ -83,8 +83,29 @@ export const ROSTER: readonly MemberSpec[] = [
 	},
 ];
 
-/** The assistant's instructions: how it dispatches, forwards follow-ups and summarizes reports. */
-function assistantInstructions(): string {
+/** The default team working norms: the team-level instructions every member session reads. */
+export const DEFAULT_NORMS = [
+	"团队协作约定：",
+	"1. 团队助理负责理解需求、分派任务与汇总结果；成员只处理自己职责范围内的工作。",
+	"2. 成员收到任务后先确认再执行；完成后通过报告工具汇报结果与产物，受阻时说明需要什么决定。",
+	"3. 产物放在团队工作目录中，并在报告中列出创建、修改或删除的文件。",
+	"4. 重要决定与风险写入报告，由团队助理向用户说明。",
+].join("\n");
+
+/** A member's role setting (角色设定): who it is, shown and edited in the workbench's capability tab. */
+export function rolePersona(spec: MemberSpec): string {
+	if (spec.assistant) {
+		return (
+			"我是本团队的团队助理（Super Agent），负责统筹团队协作与任务分派。我根据用户目标选择合适的成员" +
+			"（架构师负责代码梳理与改造方案，开发工程师负责改造实现，产品设计师与 UI/UX 设计师负责需求与界面设计，" +
+			"测试工程师负责质量验证），协调任务推进并汇总结果；同时负责团队配置与团队工作规范维护。"
+		);
+	}
+	return `我是团队里的${spec.name}（${spec.role}）。${spec.blurb}`;
+}
+
+/** The assistant's working method: how it dispatches, forwards follow-ups and summarizes reports. */
+function assistantMethod(): string {
 	const roster = ROSTER.filter((member) => !member.assistant)
 		.map((member) => `- ${member.name}（${member.role}）：${member.blurb}`)
 		.join("\n");
@@ -104,11 +125,10 @@ function assistantInstructions(): string {
 	].join("\n");
 }
 
-/** One specialist's instructions: its identity, duties and how it reports a task's result. */
-function specialistInstructions(spec: MemberSpec): string {
+/** A specialist's working method: its duties, and how it confirms and reports a task. */
+function specialistMethod(spec: MemberSpec): string {
 	return [
 		`你是 AgentTeam 的成员：${spec.name}（${spec.role}）。`,
-		spec.blurb,
 		`你的职责：${spec.duties}`,
 		"",
 		"团队助理会通过消息把任务发到你的会话。收到任务后：",
@@ -124,9 +144,9 @@ function specialistInstructions(spec: MemberSpec): string {
 	].join("\n");
 }
 
-/** The instructions a member of the default roster reads in its own session. */
-export function roleInstructions(spec: MemberSpec): string {
-	return spec.assistant ? assistantInstructions() : specialistInstructions(spec);
+/** The instructions a member of the default roster reads in its own session's working-method section. */
+export function methodInstructions(spec: MemberSpec): string {
+	return spec.assistant ? assistantMethod() : specialistMethod(spec);
 }
 
 /** The message a dispatched task puts in front of its member's agent: the task id, the brief and how to report. */

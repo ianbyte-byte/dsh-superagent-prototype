@@ -1,16 +1,55 @@
-// The Agent Team app's three overview screens beside the chat: the task overview, the artifact space and the
-// agent flow (how work moves from the person to the team assistant and its members).
+// The three overview screens beside the chat, as the Trae AgentTeam shows them: the task overview as a board of
+// columns (in progress, completed, blocked, failed), the artifact space as a grid of cards, and the Agent Flow screen
+// with its empty state and a flow card per task (the team assistant → its member).
 
-import { Text } from "@earendil-works/elanor-react";
-import { useMessages } from "@earendil-works/pi-roam/v1/web";
-import { useMemo } from "react";
-import type { Artifact, MemberId, TaskId } from "../contract.ts";
+import { lastName } from "@earendil-works/pi-roam/v1";
+import {
+	AddIcon,
+	DescriptionIcon,
+	ErrorIcon,
+	HistoryIcon,
+	InfoIcon,
+	MoreHorizIcon,
+	RefreshIcon,
+	SearchIcon,
+	SmartToyIcon,
+	StopCircleIcon,
+	TaskAltIcon,
+	useMessages,
+	ViewAgendaIcon,
+	ViewColumn2Icon,
+} from "@earendil-works/pi-roam/v1/web";
+import { useMemo, useState } from "react";
+import type { Artifact, MemberId, TaskId, TaskStatus } from "../contract.ts";
 import { messages } from "../messages.ts";
 import { artifactKey, formatClock, statusKey } from "./activity.ts";
 import styles from "./agent-team.module.css";
+import { Dropdown } from "./dropdown.tsx";
 import type { MemberView, TaskView } from "./model.ts";
+import { RoleIcon } from "./role-icon.tsx";
 
-/** The task overview: every task, newest first, with its status, member and time; a row opens it in the workbench. */
+/** The statuses of each board column. */
+const COLUMNS: readonly {
+	readonly id: string;
+	readonly key: "taskColActive" | "taskColDone" | "taskColBlocked" | "taskColFailed";
+	readonly statuses: readonly TaskStatus[];
+	readonly tone: "info" | "positive" | "neutral" | "negative";
+}[] = [
+	{ id: "active", key: "taskColActive", statuses: ["queued", "working"], tone: "info" },
+	{ id: "done", key: "taskColDone", statuses: ["done"], tone: "positive" },
+	{ id: "blocked", key: "taskColBlocked", statuses: ["blocked"], tone: "neutral" },
+	{ id: "failed", key: "taskColFailed", statuses: ["failed"], tone: "negative" },
+];
+
+/** The icon of a board column's header, as the Trae board shows beside the status. */
+function ColumnIcon({ tone }: { readonly tone: "info" | "positive" | "neutral" | "negative" }) {
+	if (tone === "info") return <RefreshIcon />;
+	if (tone === "positive") return <TaskAltIcon />;
+	if (tone === "neutral") return <StopCircleIcon />;
+	return <ErrorIcon />;
+}
+
+/** The task overview: the board (or the list) of tasks, filtered by status and a search, newest first. */
 export function TasksView({
 	tasks,
 	onOpen,
@@ -19,41 +58,188 @@ export function TasksView({
 	readonly onOpen: (task: TaskId) => void;
 }) {
 	const { t } = useMessages(messages);
-	const ordered = useMemo(() => [...tasks].sort((a, b) => b.createdAt - a.createdAt), [tasks]);
-	const open = ordered.filter((task) => task.status === "queued" || task.status === "working").length;
-	const done = ordered.filter((task) => task.status === "done").length;
+	const [tab, setTab] = useState<"mine" | "shared">("mine");
+	const [status, setStatus] = useState<"all" | TaskStatus>("all");
+	const [query, setQuery] = useState("");
+	const [view, setView] = useState<"board" | "list">("board");
+	const ordered = useMemo(() => [...tasks].sort((a, b) => b.updatedAt - a.updatedAt), [tasks]);
+	const filtered = useMemo(() => {
+		const needle = query.trim().toLowerCase();
+		return ordered.filter(
+			(task) =>
+				(status === "all" || task.status === status) &&
+				(needle === "" || `${task.title} ${task.memberName} ${task.summary}`.toLowerCase().includes(needle)),
+		);
+	}, [ordered, status, query]);
+	const statusLabel = status === "all" ? t("filterAllStatus") : t(statusKey(status));
+	const statusOptions = [
+		{ value: "all", label: t("filterAllStatus") },
+		{ value: "working", label: t("statusWorking") },
+		{ value: "done", label: t("statusDone") },
+		{ value: "blocked", label: t("statusBlocked") },
+		{ value: "failed", label: t("statusFailed") },
+	];
 	return (
 		<div className={styles.page} data-agent-team-tasks="">
-			<header className={styles.pageHeader}>
+			<header className={styles.pageHead}>
 				<h2 className={styles.pageTitle}>{t("navTasks")}</h2>
-				{ordered.length > 0 && <p className={styles.pageHint}>{t("tasksSummary", open, done)}</p>}
 			</header>
-			{ordered.length === 0 ? (
-				<p className={styles.emptyText}>{t("noTasks")}</p>
-			) : (
-				<ul className={styles.taskList}>
-					{ordered.map((task) => (
-						<li key={task.id}>
+			<div className={styles.pageBar}>
+				<div className={styles.pageTabs}>
+					<button
+						type="button"
+						className={styles.pageTab}
+						data-active={tab === "mine" ? "" : undefined}
+						onClick={() => setTab("mine")}
+					>
+						{t("filterMine")}
+					</button>
+					<button
+						type="button"
+						className={styles.pageTab}
+						data-active={tab === "shared" ? "" : undefined}
+						onClick={() => setTab("shared")}
+					>
+						{t("tabsShared")}
+					</button>
+				</div>
+				{tab === "mine" && (
+					<div className={styles.pageTools}>
+						<Dropdown
+							closeLabel={t("close")}
+							data="status"
+							label={statusLabel}
+							onPick={(value) => setStatus(value as "all" | TaskStatus)}
+							options={statusOptions}
+						/>
+						<label className={styles.searchBox}>
+							<SearchIcon />
+							<input
+								aria-label={t("searchTasks")}
+								onChange={(event) => setQuery(event.currentTarget.value)}
+								placeholder={t("searchTasks")}
+								value={query}
+							/>
+						</label>
+						<div className={styles.viewToggle}>
 							<button
 								type="button"
-								className={styles.taskRow}
-								data-agent-team-task-row={task.id}
-								onClick={() => onOpen(task.id)}
+								aria-label={t("viewBoard")}
+								data-active={view === "board" ? "" : undefined}
+								data-labeled=""
+								title={t("viewBoard")}
+								onClick={() => setView("board")}
 							>
-								<span className={styles.chip} data-status={task.status}>
-									{t(statusKey(task.status))}
-								</span>
-								<span className={styles.taskRowBody}>
-									<span className={styles.taskRowTitle}>{task.title}</span>
-									<span className={styles.taskRowMeta}>
-										{task.memberName}
-										{task.summary !== "" ? ` · ${task.summary}` : ""}
-									</span>
-								</span>
-								<span className={styles.time}>{formatClock(task.updatedAt)}</span>
+								<ViewColumn2Icon />
+								<span>{t("viewBoard")}</span>
 							</button>
+							<button
+								type="button"
+								aria-label={t("viewList")}
+								data-active={view === "list" ? "" : undefined}
+								title={t("viewList")}
+								onClick={() => setView("list")}
+							>
+								<ViewAgendaIcon />
+							</button>
+						</div>
+					</div>
+				)}
+			</div>
+			{tab === "shared" ? (
+				<div className={styles.pageEmpty}>
+					<span className={styles.emptyStateIcon} aria-hidden="true">
+						<ViewAgendaIcon />
+					</span>
+					<span>{t("noContent")}</span>
+				</div>
+			) : view === "board" ? (
+				<div className={styles.board}>
+					{COLUMNS.map((column) => {
+						const list = filtered.filter((task) => column.statuses.includes(task.status));
+						return (
+							<section key={column.id} className={styles.column} data-agent-team-column={column.id}>
+								<header className={styles.columnHead} data-tone={column.tone}>
+									<span className={styles.columnLabel}>
+										<ColumnIcon tone={column.tone} />
+										{t(column.key)}
+									</span>
+									{list.length > 0 && <span className={styles.columnCount}>{list.length}</span>}
+								</header>
+								{list.length === 0 ? (
+									<div className={styles.columnEmpty}>
+										<span className={styles.emptyStateIcon} aria-hidden="true">
+											<ViewAgendaIcon />
+										</span>
+										<span>{t("noContent")}</span>
+									</div>
+								) : (
+									<ul className={styles.columnList}>
+										{list.map((task) => (
+											<li key={task.id}>
+												<button
+													type="button"
+													className={styles.boardCard}
+													data-agent-team-task-row={task.id}
+													onClick={() => onOpen(task.id)}
+												>
+													<span className={styles.boardCardTitle}>{task.title}</span>
+													<span className={styles.boardCardTime}>
+														<HistoryIcon /> {t("today")} {formatClock(task.updatedAt)}
+													</span>
+													<span className={styles.boardCardFoot}>
+														<span className={styles.boardCardMember}>
+															<span className={styles.boardCardAvatar} aria-hidden="true">
+																<SmartToyIcon />
+															</span>
+															{task.memberName}
+														</span>
+														<span className={styles.boardCardCount}>
+															{t("artifactCount", task.artifacts.length)}
+														</span>
+													</span>
+												</button>
+											</li>
+										))}
+									</ul>
+								)}
+							</section>
+						);
+					})}
+				</div>
+			) : (
+				<ul className={styles.taskList}>
+					{filtered.length === 0 ? (
+						<li className={styles.pageEmpty}>
+							<span className={styles.emptyStateIcon} aria-hidden="true">
+								<ViewAgendaIcon />
+							</span>
+							<span>{t("noContent")}</span>
 						</li>
-					))}
+					) : (
+						filtered.map((task) => (
+							<li key={task.id}>
+								<button
+									type="button"
+									className={styles.taskRow}
+									data-agent-team-task-row={task.id}
+									onClick={() => onOpen(task.id)}
+								>
+									<span className={styles.chip} data-status={task.status}>
+										{t(statusKey(task.status))}
+									</span>
+									<span className={styles.taskRowBody}>
+										<span className={styles.taskRowTitle}>{task.title}</span>
+										<span className={styles.taskRowMeta}>
+											{task.memberName}
+											{task.summary !== "" ? ` · ${task.summary}` : ""}
+										</span>
+									</span>
+									<span className={styles.time}>{formatClock(task.updatedAt)}</span>
+								</button>
+							</li>
+						))
+					)}
 				</ul>
 			)}
 		</div>
@@ -63,7 +249,17 @@ export function TasksView({
 /** One artifact in the artifact space: its task, action and path. */
 type ArtifactRow = { readonly task: TaskView; readonly artifact: Artifact };
 
-/** The artifact space: every file the team's members created, edited or deleted, newest tasks first. */
+/** The artifact kind of a path: a document, code, or anything else. */
+function artifactKindOf(path: string): "doc" | "code" | "other" {
+	const name = lastName(path).toLowerCase();
+	if (/\.(md|markdown|txt|pdf|doc|docx|ppt|pptx|drawio)$/.test(name)) return "doc";
+	if (/\.(ts|tsx|js|jsx|mjs|cjs|py|go|rs|java|kt|swift|json|ya?ml|toml|css|scss|html|vue|sh|sql)$/.test(name)) {
+		return "code";
+	}
+	return "other";
+}
+
+/** The artifact space: a grid of cards for the files the team's members created, edited or deleted. */
 export function ArtifactsView({
 	tasks,
 	onOpen,
@@ -72,111 +268,275 @@ export function ArtifactsView({
 	readonly onOpen: (task: TaskId) => void;
 }) {
 	const { t } = useMessages(messages);
+	const [tab, setTab] = useState<"mine" | "shared">("mine");
+	const [kind, setKind] = useState<"all" | "doc" | "code" | "other">("all");
+	const [query, setQuery] = useState("");
 	const rows = useMemo<ArtifactRow[]>(
 		() =>
 			[...tasks]
-				.sort((a, b) => b.createdAt - a.createdAt)
+				.sort((a, b) => b.updatedAt - a.updatedAt)
 				.flatMap((task) => task.artifacts.map((artifact) => ({ task, artifact }))),
 		[tasks],
 	);
+	const filtered = useMemo(() => {
+		const needle = query.trim().toLowerCase();
+		return rows.filter(
+			({ artifact }) =>
+				(kind === "all" || artifactKindOf(artifact.path) === kind) &&
+				(needle === "" || lastName(artifact.path).toLowerCase().includes(needle)),
+		);
+	}, [rows, kind, query]);
+	const kinds: readonly {
+		readonly id: "all" | "doc" | "code" | "other";
+		readonly key: "artifactKindAll" | "artifactKindDoc" | "artifactKindCode" | "artifactKindOther";
+	}[] = [
+		{ id: "all", key: "artifactKindAll" },
+		{ id: "doc", key: "artifactKindDoc" },
+		{ id: "code", key: "artifactKindCode" },
+		{ id: "other", key: "artifactKindOther" },
+	];
 	return (
 		<div className={styles.page} data-agent-team-artifacts="">
-			<header className={styles.pageHeader}>
-				<h2 className={styles.pageTitle}>{t("artifactsTitle")}</h2>
-				<p className={styles.pageHint}>{t("artifactsHint")}</p>
+			<header className={styles.pageHead}>
+				<h2 className={styles.pageTitle}>
+					{t("artifactsTitle")} <InfoIcon className={styles.infoIcon} />
+				</h2>
 			</header>
-			{rows.length === 0 ? (
-				<p className={styles.emptyText}>{t("noArtifacts")}</p>
+			<div className={styles.pageBar}>
+				<div className={styles.pageTabs}>
+					<button
+						type="button"
+						className={styles.pageTab}
+						data-active={tab === "mine" ? "" : undefined}
+						onClick={() => setTab("mine")}
+					>
+						{t("filterCreated")}
+					</button>
+					<button
+						type="button"
+						className={styles.pageTab}
+						data-active={tab === "shared" ? "" : undefined}
+						onClick={() => setTab("shared")}
+					>
+						{t("tabsShared")}
+					</button>
+				</div>
+				{tab === "mine" && (
+					<div className={styles.pageTools}>
+						<div className={styles.chipGroup}>
+							{kinds.map((item) => (
+								<button
+									key={item.id}
+									type="button"
+									className={styles.filterChip}
+									data-active={kind === item.id ? "" : undefined}
+									onClick={() => setKind(item.id)}
+								>
+									{t(item.key)}
+								</button>
+							))}
+						</div>
+						<label className={styles.searchBox}>
+							<SearchIcon />
+							<input
+								aria-label={t("searchArtifacts")}
+								onChange={(event) => setQuery(event.currentTarget.value)}
+								placeholder={t("searchArtifacts")}
+								value={query}
+							/>
+						</label>
+					</div>
+				)}
+			</div>
+			{tab === "shared" ? (
+				<div className={styles.pageEmpty}>
+					<span className={styles.emptyStateIcon} aria-hidden="true">
+						<DescriptionIcon />
+					</span>
+					<span>{t("noContent")}</span>
+				</div>
+			) : filtered.length === 0 ? (
+				<div className={styles.pageEmpty}>
+					<span className={styles.emptyStateIcon} aria-hidden="true">
+						<DescriptionIcon />
+					</span>
+					<span>{rows.length === 0 ? t("noArtifacts") : t("noContent")}</span>
+					{rows.length === 0 && <span className={styles.pageEmptyHint}>{t("noArtifactsHint")}</span>}
+				</div>
 			) : (
-				<ul className={styles.artifactTable}>
-					{rows.map(({ task, artifact }, index) => (
-						<li key={`${task.id}:${artifact.path}:${index}`}>
+				<div className={styles.artifactGrid}>
+					{filtered.map(({ task, artifact }, index) => {
+						const kindOf = artifactKindOf(artifact.path);
+						return (
 							<button
+								key={`${task.id}:${artifact.path}:${index}`}
 								type="button"
-								className={styles.artifactRow}
+								className={styles.artifactCard}
 								data-agent-team-artifact={artifact.path}
 								onClick={() => onOpen(task.id)}
 							>
-								<span className={styles.artifactAction} data-action={artifact.action}>
-									{t(artifactKey(artifact.action))}
+								<span className={styles.artifactPreview} data-kind={kindOf}>
+									<span className={styles.artifactGlyph} aria-hidden="true">
+										{kindOf === "code" ? <ViewColumn2Icon /> : <DescriptionIcon />}
+									</span>
 								</span>
-								<code className={styles.artifactPath}>{artifact.path}</code>
-								<span className={styles.artifactMeta}>
-									{task.memberName} · {task.title}
+								<span className={styles.artifactFoot}>
+									<span className={styles.artifactFootIcon} data-kind={kindOf} aria-hidden="true">
+										{kindOf === "code" ? <ViewColumn2Icon /> : <DescriptionIcon />}
+									</span>
+									<span className={styles.artifactFootBody}>
+										<span className={styles.artifactName}>{lastName(artifact.path)}</span>
+										<span className={styles.artifactTime}>
+											{formatClock(task.updatedAt)} · {task.memberName} · {t(artifactKey(artifact.action))}
+										</span>
+									</span>
+									<span className={styles.artifactMore} aria-hidden="true">
+										<MoreHorizIcon />
+									</span>
 								</span>
 							</button>
-						</li>
-					))}
-				</ul>
+						);
+					})}
+				</div>
 			)}
 		</div>
 	);
 }
 
-/** The agent flow: you, the team assistant, and each specialist with its task counts; a member opens its workbench. */
+/** The agent flow screen: an empty state like Trae's, or one flow card per task (the team assistant → its member). */
 export function FlowView({
 	members,
 	tasks,
 	onOpenMember,
+	onNew,
 }: {
 	readonly members: readonly MemberView[];
 	readonly tasks: readonly TaskView[];
 	readonly onOpenMember: (member: MemberId) => void;
+	readonly onNew: () => void;
 }) {
 	const { t } = useMessages(messages);
+	const [tab, setTab] = useState<"all" | "mine" | "shared">("all");
 	const assistant = members.find((member) => member.assistant);
 	const specialists = [...members].filter((member) => !member.assistant).sort((a, b) => a.order - b.order);
-	const countFor = (member: MemberId | undefined) =>
-		member === undefined ? 0 : tasks.filter((task) => task.member === member).length;
-	const workingFor = (member: MemberId) =>
-		tasks.filter((task) => task.member === member && (task.status === "working" || task.status === "queued")).length;
+	const ordered = useMemo(() => [...tasks].sort((a, b) => b.updatedAt - a.updatedAt), [tasks]);
 	return (
 		<div className={styles.page} data-agent-team-flow="">
-			<header className={styles.pageHeader}>
-				<h2 className={styles.pageTitle}>{t("flowTitle")}</h2>
-				<p className={styles.pageHint}>{t("flowHint")}</p>
+			<header className={styles.pageHead}>
+				<h2 className={styles.pageTitle}>
+					{t("flowTitle")} <InfoIcon className={styles.infoIcon} />
+				</h2>
+				<button type="button" className={styles.primaryBtn} data-agent-team-flow-new="" onClick={onNew}>
+					<AddIcon /> {t("newFlow")}
+				</button>
 			</header>
-			{tasks.length === 0 && <p className={styles.emptyText}>{t("flowEmpty")}</p>}
-			<div className={styles.flow}>
-				<div className={styles.flowColumn}>
-					<div className={styles.flowNode} data-flow-node="user">
-						<span className={styles.flowNodeTitle}>{t("flowYou")}</span>
-						<span className={styles.flowNodeHint}>{t("flowYouHint")}</span>
-					</div>
-				</div>
-				<span className={styles.flowArrow} aria-hidden="true">
-					→
-				</span>
-				<div className={styles.flowColumn}>
-					<div className={styles.flowNode} data-flow-node="assistant">
-						<span className={styles.flowNodeTitle}>{assistant?.name ?? t("kindMember")}</span>
-						<span className={styles.flowNodeHint}>{t("flowAssistantHint")}</span>
-						<span className={styles.flowCount}>{t("flowTasks", tasks.length)}</span>
-					</div>
-				</div>
-				<span className={styles.flowArrow} aria-hidden="true">
-					→
-				</span>
-				<div className={`${styles.flowColumn} ${styles.flowMembers}`}>
-					{specialists.map((member) => (
-						<button
-							key={member.id}
-							type="button"
-							className={`${styles.flowNode} ${styles.flowMemberNode}`}
-							data-flow-node={member.id}
-							onClick={() => onOpenMember(member.id)}
-						>
-							<span className={styles.flowNodeTitle}>{member.name}</span>
-							<span className={styles.flowNodeHint}>{member.role}</span>
-							<span className={styles.flowCount}>
-								{t("flowTasks", countFor(member.id))}
-								{workingFor(member.id) > 0 ? ` · ${t("flowWorking", workingFor(member.id))}` : ""}
-							</span>
-						</button>
-					))}
+			<div className={styles.pageBar}>
+				<div className={styles.pageTabs}>
+					<button
+						type="button"
+						className={styles.pageTab}
+						data-active={tab === "all" ? "" : undefined}
+						onClick={() => setTab("all")}
+					>
+						{t("filterAllStatus")}
+					</button>
+					<button
+						type="button"
+						className={styles.pageTab}
+						data-active={tab === "mine" ? "" : undefined}
+						onClick={() => setTab("mine")}
+					>
+						{t("filterCreated")}
+					</button>
+					<button
+						type="button"
+						className={styles.pageTab}
+						data-active={tab === "shared" ? "" : undefined}
+						onClick={() => setTab("shared")}
+					>
+						{t("tabsShared")}
+					</button>
 				</div>
 			</div>
-			{specialists.length === 0 && <Text>{t("settingUp")}</Text>}
+			{tab === "shared" ? (
+				<div className={styles.pageEmpty}>
+					<span className={styles.emptyStateIcon} aria-hidden="true">
+						<ViewAgendaIcon />
+					</span>
+					<span>{t("noContent")}</span>
+				</div>
+			) : ordered.length === 0 ? (
+				<div className={styles.flowEmpty}>
+					<div className={styles.flowArt} aria-hidden="true">
+						<svg
+							aria-hidden="true"
+							className={styles.flowArtLinks}
+							preserveAspectRatio="none"
+							viewBox="0 0 400 164"
+						>
+							<path d="M192 82 C 212 82, 218 52, 250 52" />
+							<path d="M192 82 C 212 82, 218 112, 250 112" />
+							<circle cx="206" cy="82" r="3" />
+						</svg>
+						<div className={styles.flowArtNode}>
+							<span className={styles.flowArtIcon} data-tone="information">
+								<SmartToyIcon />
+							</span>
+							<span className={styles.flowArtText}>
+								<b>{assistant?.name ?? t("kindMember")}</b>
+								<small>@ {assistant?.role ?? t("superAgent")}</small>
+							</span>
+						</div>
+						<div className={styles.flowArtBranches}>
+							{specialists.slice(0, 2).map((member) => (
+								<div key={member.id} className={styles.flowArtNode}>
+									<span className={styles.flowArtIcon} data-tone="neutral">
+										<RoleIcon member={member} />
+									</span>
+									<span className={styles.flowArtText}>
+										<b>{member.name}</b>
+										<small>@ {member.role}</small>
+									</span>
+								</div>
+							))}
+						</div>
+					</div>
+					<h3 className={styles.flowEmptyTitle}>{t("flowEmptyTitle")}</h3>
+					<p className={styles.flowEmptyDesc}>{t("flowEmptyDesc")}</p>
+					<button type="button" className={styles.flowNewBtn} onClick={onNew}>
+						<AddIcon /> {t("newFlow")}
+					</button>
+				</div>
+			) : (
+				<div className={styles.flowList}>
+					{ordered.map((task) => {
+						const member = specialists.find((candidate) => candidate.id === task.member);
+						return (
+							<div key={task.id} className={styles.flowCard} data-agent-team-flow-task={task.id}>
+								<div className={styles.flowChain}>
+									<span className={styles.flowChip}>
+										<SmartToyIcon /> {assistant?.name ?? t("workbench")}
+									</span>
+									<span className={styles.flowArrow} aria-hidden="true">
+										→
+									</span>
+									<button type="button" className={styles.flowChip} onClick={() => onOpenMember(task.member)}>
+										<RoleIcon member={member ?? { name: task.memberName, assistant: false }} />{" "}
+										{task.memberName}
+									</button>
+								</div>
+								<div className={styles.flowTaskTitle}>{task.title}</div>
+								<div className={styles.flowTaskMeta}>
+									<span className={styles.chip} data-status={task.status}>
+										{t(statusKey(task.status))}
+									</span>
+									<span className={styles.time}>{formatClock(task.updatedAt)}</span>
+								</div>
+							</div>
+						);
+					})}
+				</div>
+			)}
 		</div>
 	);
 }

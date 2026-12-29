@@ -15,6 +15,8 @@ import {
 import {
 	Artifact,
 	DispatchResult,
+	type KnowledgeKind,
+	MemberConfigKind,
 	type MemberId,
 	MemberKind,
 	ReportResult,
@@ -22,6 +24,7 @@ import {
 	SendResult,
 	TaskId,
 	TaskKind,
+	type ToolKind,
 } from "./contract.ts";
 import { DISPATCH_TOOL, REPORT_TOOL, SEND_TOOL } from "./roster.ts";
 
@@ -52,12 +55,58 @@ export default defineFacet((_host, self) => {
 			tools: [reportTool()],
 		};
 	});
+
+	// A member's capability configuration (its toolbox and knowledge base) becomes prompt text for that member's session.
+	thingHarness(self, MemberConfigKind, (configs, objects) => {
+		const here = objects.here.info.value.workspace;
+		const mine = configs.find((held) => held.ref.session?.value === here);
+		if (mine === undefined) return {};
+		return {
+			prompt: [
+				{
+					key: "team-toolbox-knowledge",
+					render: () => {
+						const toolbox = mine.ref.toolbox?.value ?? [];
+						const knowledge = mine.ref.knowledge?.value ?? [];
+						if (toolbox.length === 0 && knowledge.length === 0) return undefined;
+						const lines: string[] = [];
+						if (toolbox.length > 0) {
+							lines.push("【工具箱】团队为你的会话配备了以下工具与技能，请优先使用：");
+							for (const item of toolbox) {
+								lines.push(
+									`- ${toolKindLabel(item.kind)}：${item.name}${item.detail === "" ? "" : ` — ${item.detail}`}`,
+								);
+							}
+						}
+						if (knowledge.length > 0) {
+							if (lines.length > 0) lines.push("");
+							lines.push("【知识库】团队提供了以下文件与链接，需要时先查阅：");
+							for (const item of knowledge) {
+								lines.push(`- ${knowledgeKindLabel(item.kind)}：${item.title} — ${item.target}`);
+							}
+						}
+						return lines.join("\n");
+					},
+				},
+			],
+		};
+	});
 });
+
+/** The toolbox kind's word in the member's prompt. */
+function toolKindLabel(kind: ToolKind): string {
+	return kind === "plugin" ? "插件" : kind === "skill" ? "技能" : "MCP";
+}
+
+/** The knowledge kind's word in the member's prompt. */
+function knowledgeKindLabel(kind: KnowledgeKind): string {
+	return kind === "file" ? "文件" : "链接";
+}
 
 /** What the team assistant's namespace instructions say: the two tools, the member names and the task id in reports. */
 function assistantInstructions(things: readonly HeldThing<typeof MemberKind>[]): string {
 	const names = things
-		.filter((held) => !held.ref.assistant?.value === true)
+		.filter((held) => held.ref.assistant?.value !== true)
 		.map((held) => held.ref.name.value)
 		.join("、");
 	return (
@@ -73,7 +122,7 @@ function resolveMember(things: readonly HeldThing<typeof MemberKind>[], name: st
 	const found = things.find((held) => held.ref.name.value === wanted);
 	if (found !== undefined) return found.thing;
 	const names = things
-		.filter((held) => !held.ref.assistant?.value === true)
+		.filter((held) => held.ref.assistant?.value !== true)
 		.map((held) => held.ref.name.value)
 		.join(", ");
 	throw invalid("args", `agent-team: no team member named "${name}". Members: ${names}`);
@@ -82,7 +131,7 @@ function resolveMember(things: readonly HeldThing<typeof MemberKind>[], name: st
 /** `dispatch`: the team assistant's tool that makes a task and sends it to a member's session. */
 function dispatchTool(things: readonly HeldThing<typeof MemberKind>[], assistant: HeldThing<typeof MemberKind>) {
 	const names = things
-		.filter((held) => !held.ref.assistant?.value === true)
+		.filter((held) => held.ref.assistant?.value !== true)
 		.map((held) => held.ref.name.value)
 		.join(", ");
 	return defineTool({
@@ -117,7 +166,7 @@ function dispatchTool(things: readonly HeldThing<typeof MemberKind>[], assistant
 /** `send`: the team assistant's tool that forwards a follow-up message to a member's session. */
 function sendTool(things: readonly HeldThing<typeof MemberKind>[], assistant: HeldThing<typeof MemberKind>) {
 	const names = things
-		.filter((held) => !held.ref.assistant?.value === true)
+		.filter((held) => held.ref.assistant?.value !== true)
 		.map((held) => held.ref.name.value)
 		.join(", ");
 	return defineTool({

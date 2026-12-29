@@ -297,7 +297,12 @@ function TaskTab({ task }: { readonly task: TaskView }) {
 					</p>
 				)}
 			</div>
-			<ConversationChat className={styles.taskChat} mode="member" session={task.memberSession} />
+			<ConversationChat
+				className={styles.taskChat}
+				key={task.memberSession}
+				mode="member"
+				session={task.memberSession}
+			/>
 		</div>
 	);
 }

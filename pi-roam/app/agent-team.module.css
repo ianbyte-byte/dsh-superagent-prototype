@@ -30,6 +30,176 @@
 	line-height: 21px;
 }
 
+/* Pi Roam's built-in parts (Transcript, SessionComposer and their controls) read Elanor's semantic tokens, which follow
+ * the page's light or dark scheme. The Trae room is dark in either scheme, so its dark semantic colours are scoped
+ * here; portaled popups (model lists, sheets) stand outside this root and keep the page's scheme. */
+.app {
+	color-scheme: dark;
+	--semantic-color-background-activity: oklch(97.31% 0 0 / 0.04);
+	--semantic-color-background-backdrop: oklch(17.76% 0 0 / 0.15);
+	--semantic-color-background-canvas: var(--primitive-color-graphite-880);
+	--semantic-color-background-checkbox: var(--semantic-color-background-fill-ghost-neutral);
+	--semantic-color-background-checkbox-active: var(--semantic-color-background-fill-ghost-neutral-active);
+	--semantic-color-background-checkbox-hover: var(--semantic-color-background-fill-ghost-neutral-hover);
+	--semantic-color-background-checkbox-selected: var(--semantic-color-background-fill-selected);
+	--semantic-color-background-fill-data-viz-100: var(--primitive-color-data-viz-100);
+	--semantic-color-background-fill-data-viz-200: var(--primitive-color-data-viz-200);
+	--semantic-color-background-fill-data-viz-300: var(--primitive-color-data-viz-300);
+	--semantic-color-background-fill-data-viz-400: var(--primitive-color-data-viz-400);
+	--semantic-color-background-fill-data-viz-500: var(--primitive-color-data-viz-500);
+	--semantic-color-background-fill-data-viz-600: var(--primitive-color-data-viz-600);
+	--semantic-color-background-fill-data-viz-700: var(--primitive-color-data-viz-700);
+	--semantic-color-background-fill-data-viz-800: var(--primitive-color-data-viz-800);
+	--semantic-color-background-fill-data-viz-900: var(--primitive-color-data-viz-900);
+	--semantic-color-background-fill-data-viz-1000: var(--primitive-color-data-viz-1000);
+	--semantic-color-background-fill-ghost: var(--primitive-color-transparent);
+	--semantic-color-background-fill-ghost-active: oklch(65.56% 0.0959 231.49 / 0.14);
+	--semantic-color-background-fill-ghost-hover: oklch(65.56% 0.0959 231.49 / 0.08);
+	--semantic-color-background-fill-ghost-information: var(--primitive-color-transparent);
+	--semantic-color-background-fill-ghost-information-active: oklch(65.56% 0.0959 231.49 / 0.14);
+	--semantic-color-background-fill-ghost-information-hover: oklch(65.56% 0.0959 231.49 / 0.08);
+	--semantic-color-background-fill-ghost-negative: var(--primitive-color-transparent);
+	--semantic-color-background-fill-ghost-negative-active: oklch(65.56% 0.1795 25 / 0.14);
+	--semantic-color-background-fill-ghost-negative-hover: oklch(65.56% 0.1795 25 / 0.08);
+	--semantic-color-background-fill-ghost-neutral: var(--primitive-color-transparent);
+	--semantic-color-background-fill-ghost-neutral-active: oklch(97.31% 0 0 / 0.14);
+	--semantic-color-background-fill-ghost-neutral-hover: oklch(97.31% 0 0 / 0.08);
+	--semantic-color-background-fill-ghost-positive: var(--primitive-color-transparent);
+	--semantic-color-background-fill-ghost-positive-active: oklch(65.56% 0.1101 158.68 / 0.14);
+	--semantic-color-background-fill-ghost-positive-hover: oklch(65.56% 0.1101 158.68 / 0.08);
+	--semantic-color-background-fill-ghost-warning-active: oklch(65.56% 0.1325 82.36 / 0.14);
+	--semantic-color-background-fill-ghost-warning-hover: oklch(65.56% 0.1325 82.36 / 0.08);
+	--semantic-color-background-fill-inverse: var(--primitive-color-graphite-25);
+	--semantic-color-background-fill-inverse-active: var(--primitive-color-graphite-140);
+	--semantic-color-background-fill-inverse-hover: var(--primitive-color-graphite-80);
+	--semantic-color-background-fill-primary: var(--primitive-color-cerulian-blue-600);
+	--semantic-color-background-fill-primary-active: var(--primitive-color-cerulian-blue-520);
+	--semantic-color-background-fill-primary-hover: var(--primitive-color-cerulian-blue-560);
+	--semantic-color-background-fill-primary-information: var(--primitive-color-cerulian-blue-600);
+	--semantic-color-background-fill-primary-information-active: var(--primitive-color-cerulian-blue-520);
+	--semantic-color-background-fill-primary-information-hover: var(--primitive-color-cerulian-blue-560);
+	--semantic-color-background-fill-primary-negative: var(--primitive-color-coral-red-600);
+	--semantic-color-background-fill-primary-negative-active: var(--primitive-color-coral-red-520);
+	--semantic-color-background-fill-primary-negative-hover: var(--primitive-color-coral-red-560);
+	--semantic-color-background-fill-primary-neutral: var(--primitive-color-graphite-600);
+	--semantic-color-background-fill-primary-neutral-active: var(--primitive-color-graphite-520);
+	--semantic-color-background-fill-primary-neutral-hover: var(--primitive-color-graphite-560);
+	--semantic-color-background-fill-primary-positive: var(--primitive-color-turquoise-green-600);
+	--semantic-color-background-fill-primary-positive-active: var(--primitive-color-turquoise-green-520);
+	--semantic-color-background-fill-primary-positive-hover: var(--primitive-color-turquoise-green-560);
+	--semantic-color-background-fill-primary-warning: var(--primitive-color-cream-yellow-600);
+	--semantic-color-background-fill-primary-warning-active: var(--primitive-color-cream-yellow-520);
+	--semantic-color-background-fill-primary-warning-hover: var(--primitive-color-cream-yellow-560);
+	--semantic-color-background-fill-secondary: var(--primitive-color-graphite-800);
+	--semantic-color-background-fill-secondary-active: var(--primitive-color-graphite-740);
+	--semantic-color-background-fill-secondary-hover: var(--primitive-color-graphite-770);
+	--semantic-color-background-fill-secondary-information: var(--primitive-color-cerulian-blue-800);
+	--semantic-color-background-fill-secondary-information-active: var(--primitive-color-cerulian-blue-740);
+	--semantic-color-background-fill-secondary-information-hover: var(--primitive-color-cerulian-blue-770);
+	--semantic-color-background-fill-secondary-negative: var(--primitive-color-coral-red-800);
+	--semantic-color-background-fill-secondary-negative-active: var(--primitive-color-coral-red-740);
+	--semantic-color-background-fill-secondary-negative-hover: var(--primitive-color-coral-red-770);
+	--semantic-color-background-fill-secondary-positive: var(--primitive-color-turquoise-green-800);
+	--semantic-color-background-fill-secondary-positive-active: var(--primitive-color-turquoise-green-740);
+	--semantic-color-background-fill-secondary-positive-hover: var(--primitive-color-turquoise-green-770);
+	--semantic-color-background-fill-secondary-warning: var(--primitive-color-cream-yellow-800);
+	--semantic-color-background-fill-secondary-warning-active: var(--primitive-color-cream-yellow-740);
+	--semantic-color-background-fill-secondary-warning-hover: var(--primitive-color-cream-yellow-770);
+	--semantic-color-background-fill-selected: var(--primitive-color-cerulian-blue-500);
+	--semantic-color-background-fill-selected-active: var(--primitive-color-cerulian-blue-420);
+	--semantic-color-background-fill-selected-hover: var(--primitive-color-cerulian-blue-460);
+	--semantic-color-background-media: var(--primitive-color-black);
+	--semantic-color-background-radio: var(--semantic-color-background-fill-ghost-neutral);
+	--semantic-color-background-radio-active: var(--semantic-color-background-fill-ghost-neutral-active);
+	--semantic-color-background-radio-hover: var(--semantic-color-background-fill-ghost-neutral-hover);
+	--semantic-color-background-radio-selected: var(--semantic-color-background-fill-selected);
+	--semantic-color-background-radio-selected-active: var(--semantic-color-background-fill-selected-active);
+	--semantic-color-background-radio-selected-hover: var(--semantic-color-background-fill-selected-hover);
+	--semantic-color-background-scrim: oklch(17.76% 0 0 / 0.5);
+	--semantic-color-background-scrim-hover: oklch(17.76% 0 0 / 0.15);
+	--semantic-color-background-skeleton: var(--primitive-color-graphite-700);
+	--semantic-color-background-slider-progress: var(--semantic-color-background-fill-selected);
+	--semantic-color-background-slider-progress-active: var(--semantic-color-background-fill-selected-active);
+	--semantic-color-background-slider-progress-hover: var(--semantic-color-background-fill-selected-hover);
+	--semantic-color-background-slider-track: var(--semantic-color-background-fill-secondary);
+	--semantic-color-background-slider-track-active: var(--semantic-color-background-fill-secondary-active);
+	--semantic-color-background-slider-track-endstop: var(--semantic-color-border-primary);
+	--semantic-color-background-slider-track-hover: var(--semantic-color-background-fill-secondary-hover);
+	--semantic-color-background-surface: var(--primitive-color-graphite-900);
+	--semantic-color-background-switch: var(--primitive-color-graphite-400);
+	--semantic-color-background-switch-knob: var(--primitive-color-black);
+	--semantic-color-background-switch-selected: var(--semantic-color-background-fill-selected);
+	--semantic-color-border-edge: oklch(97.31% 0 0 / 0.12);
+	--semantic-color-border-information: var(--primitive-color-cerulian-blue-400);
+	--semantic-color-border-negative: var(--primitive-color-coral-red-400);
+	--semantic-color-border-positive: var(--primitive-color-turquoise-green-400);
+	--semantic-color-border-primary: var(--primitive-color-graphite-400);
+	--semantic-color-border-secondary: var(--primitive-color-graphite-700);
+	--semantic-color-border-warning: var(--primitive-color-cream-yellow-400);
+	--semantic-color-focus-halo: oklch(65.56% 0.0959 231.49 / 0.5);
+	--semantic-color-focus-halo-negative: oklch(65.56% 0.1795 25 / 0.5);
+	--semantic-color-focus-ring: var(--primitive-color-cerulian-blue-400);
+	--semantic-color-focus-ring-negative: var(--primitive-color-coral-red-400);
+	--semantic-color-focus-ring-positive: var(--primitive-color-turquoise-green-400);
+	--semantic-color-focus-ring-warning: var(--primitive-color-cream-yellow-400);
+	--semantic-color-icon-checkbox-indicator: var(--semantic-color-icon-on-selected-fill);
+	--semantic-color-icon-information: var(--semantic-color-text-information);
+	--semantic-color-icon-link: var(--semantic-color-text-link);
+	--semantic-color-icon-negative: var(--semantic-color-text-negative);
+	--semantic-color-icon-on-inverse-fill: var(--semantic-color-text-on-inverse-fill);
+	--semantic-color-icon-on-primary-fill: var(--semantic-color-text-on-primary-fill);
+	--semantic-color-icon-on-secondary-fill: var(--semantic-color-text-on-secondary-fill);
+	--semantic-color-icon-on-secondary-fill-information: var(--semantic-color-text-on-secondary-fill-information);
+	--semantic-color-icon-on-secondary-fill-negative: var(--semantic-color-text-on-secondary-fill-negative);
+	--semantic-color-icon-on-secondary-fill-positive: var(--semantic-color-text-on-secondary-fill-positive);
+	--semantic-color-icon-on-secondary-fill-warning: var(--semantic-color-text-on-secondary-fill-warning);
+	--semantic-color-icon-on-selected-fill: var(--primitive-color-black);
+	--semantic-color-icon-positive: var(--semantic-color-text-positive);
+	--semantic-color-icon-primary: var(--semantic-color-text-primary);
+	--semantic-color-icon-radio-indicator: var(--semantic-color-icon-on-selected-fill);
+	--semantic-color-icon-secondary: var(--semantic-color-text-secondary);
+	--semantic-color-icon-warning: var(--semantic-color-text-warning);
+	--semantic-color-logo-earendil: var(--primitive-color-white);
+	--semantic-color-logo-monochrome: var(--primitive-color-white);
+	--semantic-color-logo-symbol-1: var(--primitive-color-cerulian-blue);
+	--semantic-color-logo-symbol-2: var(--primitive-color-coral-red);
+	--semantic-color-logo-symbol-3: var(--primitive-color-cream-yellow);
+	--semantic-color-logo-symbol-4: var(--primitive-color-calamine-blue);
+	--semantic-color-logo-wordmark: var(--primitive-color-white);
+	--semantic-color-text-code: var(--primitive-color-graphite-200);
+	--semantic-color-text-code-comment: var(--primitive-color-graphite-300);
+	--semantic-color-text-code-function: var(--primitive-color-cream-yellow-300);
+	--semantic-color-text-code-keyword: var(--primitive-color-cerulian-blue-300);
+	--semantic-color-text-code-number: var(--primitive-color-turquoise-green-300);
+	--semantic-color-text-code-punctuation: var(--primitive-color-graphite-300);
+	--semantic-color-text-code-string: var(--primitive-color-coral-red-300);
+	--semantic-color-text-code-type: var(--primitive-color-amethyst-violet-300);
+	--semantic-color-text-code-variable: var(--primitive-color-calamine-blue-300);
+	--semantic-color-text-information: var(--primitive-color-cerulian-blue-300);
+	--semantic-color-text-link: var(--primitive-color-cerulian-blue-300);
+	--semantic-color-text-message-sender-1: var(--primitive-color-cerulian-blue-300);
+	--semantic-color-text-message-sender-2: var(--primitive-color-coral-red-300);
+	--semantic-color-text-message-sender-3: var(--primitive-color-turquoise-green-300);
+	--semantic-color-text-message-sender-4: var(--primitive-color-amethyst-violet-300);
+	--semantic-color-text-message-sender-5: var(--primitive-color-calamine-blue-300);
+	--semantic-color-text-message-sender-6: var(--primitive-color-cream-yellow-300);
+	--semantic-color-text-negative: var(--primitive-color-coral-red-300);
+	--semantic-color-text-on-inverse-fill: var(--primitive-color-graphite-900);
+	--semantic-color-text-on-media: var(--primitive-color-white);
+	--semantic-color-text-on-primary-fill: var(--primitive-color-white);
+	--semantic-color-text-on-secondary-fill: var(--primitive-color-graphite-200);
+	--semantic-color-text-on-secondary-fill-information: var(--primitive-color-cerulian-blue-200);
+	--semantic-color-text-on-secondary-fill-negative: var(--primitive-color-coral-red-200);
+	--semantic-color-text-on-secondary-fill-positive: var(--primitive-color-turquoise-green-200);
+	--semantic-color-text-on-secondary-fill-warning: var(--primitive-color-cream-yellow-200);
+	--semantic-color-text-positive: var(--primitive-color-turquoise-green-300);
+	--semantic-color-text-primary: var(--primitive-color-white);
+	--semantic-color-text-secondary: var(--primitive-color-graphite-300);
+	--semantic-color-text-warning: var(--primitive-color-cream-yellow-300);
+	--semantic-shadow-popup: 2px 4px 16px 0px rgb(0% 0% 0% / 0.5);
+	--semantic-shadow-sticky: 0px 4px 8px 0px rgb(0% 0% 0% / 0.15);
+}
+
 /* ---------- The left rail ---------- */
 
 .sidebar {
@@ -422,120 +592,31 @@
 	min-block-size: 0;
 }
 
+/* The chat on Pi Roam's transcript parts: Transcript fills the pane and scrolls, TranscriptDock stands under it. */
 .chat {
 	display: flex;
 	flex-direction: column;
+	min-inline-size: 0;
 	min-block-size: 0;
 }
 
-.chatScroll {
-	flex: 1;
-	min-block-size: 0;
-	overflow-y: auto;
-	padding: 0 16px;
+.chatNotice {
+	flex: none;
+	margin: 8px 16px 0;
 }
 
-.chatList {
+/* The Trae task pills and artifact cards, in a strip above the composer (the transcript's rows are built-in). */
+.chatExtras {
 	display: flex;
-	flex-direction: column;
-	gap: 12px;
-	inline-size: 100%;
-	max-inline-size: 598px;
-	margin-inline: auto;
-	padding-block: 8px 16px;
-}
-
-.chatTime {
-	align-self: center;
-	color: var(--at-dim);
-	font-size: 12px;
-	line-height: 18px;
-	padding-block: 2px;
-}
-
-.rowUser {
-	display: flex;
-	justify-content: flex-end;
-}
-
-.bubbleUser {
-	max-inline-size: 78%;
-	padding: 10px 14px;
-	border-radius: 16px;
-	background: var(--at-user);
-	color: var(--at-text);
-	font-size: 14px;
-	line-height: 22px;
-	white-space: pre-wrap;
-	overflow-wrap: anywhere;
-}
-
-.rowAssistant {
-	display: flex;
-	justify-content: flex-start;
-}
-
-.bubbleAssistant {
-	max-inline-size: min(720px, calc(100% - 75px));
-	padding: 12px 16px 14px;
-	border-radius: 16px;
-	background: var(--at-bubble);
-	color: var(--at-text);
-	font-size: 14px;
-	line-height: 22px;
-	overflow-wrap: anywhere;
-}
-
-.bubbleAssistant p {
-	margin: 0;
-}
-
-.bubbleAssistant p + p {
-	margin-block-start: 0.5em;
-}
-
-.bubbleAssistant ul,
-.bubbleAssistant ol {
-	margin: 0.25em 0;
-	padding-inline-start: 1.2em;
-}
-
-.quote {
-	margin-block-end: 8px;
-	padding-inline-start: 8px;
-	border-inline-start: 2px solid var(--at-border-strong);
-	color: var(--at-dim);
-	font-size: 13px;
-	line-height: 22px;
-}
-
-.reportTitle {
-	display: flex;
+	flex: none;
 	align-items: center;
 	gap: 8px;
-	margin-block-end: 4px;
-	font-weight: 600;
+	overflow-x: auto;
+	scrollbar-width: none;
 }
 
-.reportLabel {
-	padding: 0 8px;
-	border-radius: 9999px;
-	background: var(--at-hover);
-	color: var(--at-text-2);
-	font-size: 11px;
-	font-weight: 400;
-	line-height: 18px;
-}
-
-.noteSender {
-	margin-block-end: 2px;
-	color: var(--at-dim);
-	font-size: 12px;
-	line-height: 18px;
-}
-
-.thinking {
-	color: var(--at-dim);
+.chatExtras::-webkit-scrollbar {
+	display: none;
 }
 
 .taskPill {
@@ -655,107 +736,40 @@
 	font-size: 12px;
 }
 
-.composerDock {
+.chatExtras .taskPill {
 	flex: none;
-	inline-size: 100%;
-	max-inline-size: 664px;
-	margin-inline: auto;
-	padding: 8px 16px 16px;
+	align-self: auto;
+	max-inline-size: 280px;
+	padding: 5px 10px;
+	font-size: 13px;
+	line-height: 18px;
 }
 
-.composer {
-	display: flex;
-	align-items: flex-end;
-	gap: 8px;
-	padding: 11px;
-	border: 1px solid transparent;
-	border-radius: 16px;
-	background: #303030;
-}
-
-.composer:focus-within {
-	border-color: rgba(229, 229, 229, 0.2);
-}
-
-.composerPlus {
-	display: grid;
-	place-items: center;
+.chatExtras .fileCard {
 	flex: none;
-	inline-size: 32px;
-	block-size: 32px;
-	border: none;
-	border-radius: 8px;
-	background: transparent;
-	color: var(--at-text-2);
-	cursor: pointer;
+	align-self: auto;
+	inline-size: auto;
+	max-inline-size: 260px;
+	min-block-size: 30px;
+	padding: 0 10px;
+	border-radius: 9999px;
+	gap: 6px;
+	font-size: 13px;
+	line-height: 18px;
 }
 
-.composerPlus:hover {
-	background: var(--at-hover);
-	color: var(--at-text);
+.chatExtras .fileIcon {
+	inline-size: 16px;
+	block-size: 16px;
 }
 
-.composerPlus svg {
-	inline-size: 18px;
-	block-size: 18px;
+.chatExtras .fileIcon svg {
+	inline-size: 14px;
+	block-size: 14px;
 }
 
-.composerInput {
-	flex: 1;
-	min-inline-size: 0;
-	max-block-size: 180px;
-	padding: 5px 0;
-	border: none;
-	outline: none;
-	background: transparent;
-	color: var(--at-text);
-	font: inherit;
-	font-size: 14px;
-	line-height: 22px;
-	resize: none;
-}
-
-.composerInput::placeholder {
-	color: var(--at-dim);
-}
-
-.composerSend,
-.composerStop {
-	display: grid;
-	place-items: center;
-	flex: none;
-	inline-size: 32px;
-	block-size: 32px;
-	border: none;
-	border-radius: 10px;
-	cursor: pointer;
-}
-
-.composerSend {
-	background: var(--at-green);
-	color: #0b1a12;
-}
-
-.composerSend:disabled {
-	background: #284130;
-	color: #6b9a80;
-	cursor: default;
-}
-
-.composerStop {
-	background: transparent;
-	color: var(--at-text-2);
-}
-
-.composerStop:hover {
-	background: var(--at-hover);
-	color: var(--at-text);
-}
-
-.composerSend svg,
-.composerStop svg {
-	inline-size: 18px;
-	block-size: 18px;
+.chatExtras .fileMeta {
+	font-size: 11px;
 }
 
 .centerNote {

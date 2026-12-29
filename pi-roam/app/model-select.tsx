@@ -139,7 +139,10 @@ export function ModelSelect({ team, session }: { readonly team: WorkspaceId; rea
 			if (first !== null) void setModel(first);
 			return;
 		}
-		void setModel(null);
+		// Auto on: name the team's Session defaults model explicitly (the built-in composer needs a concrete model;
+		// a null model shows its "no model chosen" notice even though the worker would fall back to the defaults).
+		const fallback = teamModel ?? firstOffered(rows);
+		if (fallback !== null) void setModel(fallback);
 	};
 	const pick = (option: Option) => {
 		void setModel({

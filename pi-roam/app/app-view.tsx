@@ -362,6 +362,7 @@ function TeamApp({ team, route }: { readonly team: WorkspaceId; readonly route: 
 						</div>
 						<ConversationChat
 							className={styles.chatFill}
+							key={assistant.session}
 							mode="assistant"
 							onOpenTask={openTask}
 							seed={seed}

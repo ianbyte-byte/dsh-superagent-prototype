@@ -128,6 +128,17 @@ it("opens a team, shows its workbench tabs, opens a task and configures capabili
 	await waitFor(() => assert.ok(document.querySelector("[data-agent-team-task]") !== null));
 	assert.ok(shows("Working"), "the task's status word");
 	assert.ok(shows("梳理 plant-edm 的组件并排序。"), "the task's brief");
+	// The task tab's member conversation uses the same built-in composer, with its attach control.
+	await waitFor(
+		() => {
+			assert.ok(document.querySelector("[data-agent-team-task] [data-composer]") !== null, "the member composer");
+			assert.ok(
+				document.querySelector("[data-agent-team-task] [data-composer-attach]") !== null,
+				"the member attach control",
+			);
+		},
+		{ timeout: 15000 },
+	);
 	// Back to the member's workbench from its tab.
 	await press(page, '[data-agent-team-wb-tab="member"]');
 	await waitFor(() => assert.ok(document.querySelector("[data-agent-team-profile]") !== null));
@@ -163,12 +174,20 @@ it("opens a team, shows its workbench tabs, opens a task and configures capabili
 		timeout: 15000,
 	});
 
-	// "Chat" seeds the team assistant's composer with a configuration request.
+	// "Chat" seeds the team assistant's built-in composer with a configuration request.
 	await press(page, '[data-agent-team-go-chat="ability"]');
-	await waitFor(() => {
-		const composer = document.querySelector("[data-agent-team-composer]") as HTMLTextAreaElement | null;
-		assert.ok((composer?.value ?? "").includes("团队助理"), "the composer is seeded");
-	});
+	await waitFor(
+		() => {
+			const field = document.querySelector("[data-agent-team-chat] [data-message]");
+			assert.ok((field?.textContent ?? "").includes("团队助理"), "the composer is seeded");
+			assert.ok(document.querySelector("[data-agent-team-chat] [data-composer]") !== null, "the built-in composer");
+			assert.ok(
+				document.querySelector("[data-agent-team-chat] [data-composer-attach]") !== null,
+				"the attach control",
+			);
+		},
+		{ timeout: 15000 },
+	);
 
 	// Team norms tab: the team's working norms, edited in place.
 	await press(page, '[data-agent-team-subtab="norms"]');

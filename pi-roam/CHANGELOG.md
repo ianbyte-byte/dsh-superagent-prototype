@@ -1,3 +1,10 @@
+## [0.3.0]
+
+### Changed
+
+- The team room's chat and the task tab's member conversation now use Pi Roam's built-in conversation parts: `Transcript` draws messages, images and attachments, member reports and notes, tool cards, queued messages and live answers; `SessionComposer` is the input (file picker, paste and drag-drop attachments via `AttachDrop`, mentions, model and thinking pickers, Stop, read mark, per-device draft). The Trae task pills and artifact cards stand in a compact strip above the composer; the dark semantic tokens are scoped to the app root so the built-in parts match the dark room. "Chat" seeds go through the composer handle's `fill`.
+- The model selector's Auto now names the team's Session defaults model explicitly (so the built-in composer shows the model instead of its "no model chosen" notice); Auto off still picks the first offered model.
+
 ## [0.2.4]
 
 ### Added

@@ -1,3 +1,9 @@
+## [0.2.1]
+
+### Added
+
+- Model selector in the work details tab's "Auto" control, as Trae CN draws it: a popover with the Auto switch (the member session follows the team's Session defaults model, clearing the session's own choice) and the list of models offered to the member session (provider letter mark, model name, context window, check on the chosen one). A pick sets the member session's model through the session agent's Configure control.
+
 ## [0.2.0]
 
 ### Added

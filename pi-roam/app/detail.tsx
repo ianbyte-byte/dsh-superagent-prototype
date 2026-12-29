@@ -2,7 +2,7 @@
 // tasks (with the Auto sort at the heading's end) and the recent artifacts (with "展开全部"). A task or an artifact
 // opens the task's own tab in the workbench.
 
-import { lastName } from "@earendil-works/pi-roam/v1";
+import { lastName, type WorkspaceId } from "@earendil-works/pi-roam/v1";
 import { DescriptionIcon, ExpandMoreIcon, TaskAltIcon, useMessages } from "@earendil-works/pi-roam/v1/web";
 import { useMemo, useState } from "react";
 import type { TaskId } from "../contract.ts";
@@ -10,23 +10,25 @@ import { messages } from "../messages.ts";
 import styles from "./agent-team.module.css";
 import { Dropdown } from "./dropdown.tsx";
 import type { MemberView, TaskView } from "./model.ts";
+import { ModelSelect } from "./model-select.tsx";
 
 /** How many artifacts show before "Show all". */
 const ARTIFACTS_SHOWN = 5;
 
 /** The Details tab: the member's recent tasks and the artifacts of those tasks. */
 export function DetailTab({
+	team,
 	member,
 	tasks,
 	onOpenTask,
 }: {
+	readonly team: WorkspaceId;
 	readonly member: MemberView;
 	readonly tasks: readonly TaskView[];
 	readonly onOpenTask: (task: TaskId) => void;
 }) {
 	const { t } = useMessages(messages);
 	const [filter, setFilter] = useState<"mine" | "all">("mine");
-	const [sort, setSort] = useState<"auto" | "created">("auto");
 	const [showAll, setShowAll] = useState(false);
 	const scoped = useMemo(
 		() => (member.assistant ? tasks : tasks.filter((task) => task.member === member.id)),
@@ -34,8 +36,8 @@ export function DetailTab({
 	);
 	const shown = useMemo(() => {
 		const list = filter === "all" ? tasks : scoped;
-		return [...list].sort((a, b) => (sort === "auto" ? b.updatedAt - a.updatedAt : b.createdAt - a.createdAt));
-	}, [filter, sort, tasks, scoped]);
+		return [...list].sort((a, b) => b.updatedAt - a.updatedAt);
+	}, [filter, tasks, scoped]);
 	const artifacts = useMemo(
 		() => shown.flatMap((task) => task.artifacts.map((artifact) => ({ task, artifact }))),
 		[shown],
@@ -58,16 +60,7 @@ export function DetailTab({
 			<section className={styles.section}>
 				<div className={styles.sectionHeadRow}>
 					<h3 className={styles.sectionTitle}>{t("recentTasks")}</h3>
-					<Dropdown
-						closeLabel={t("close")}
-						data="sort"
-						label={sort === "auto" ? t("auto") : t("sortCreated")}
-						onPick={(value) => setSort(value === "created" ? "created" : "auto")}
-						options={[
-							{ value: "auto", label: `${t("auto")} · ${t("sortUpdated")}` },
-							{ value: "created", label: t("sortCreated") },
-						]}
-					/>
+					<ModelSelect session={member.session} team={team} />
 				</div>
 				{shown.length === 0 ? (
 					<div className={styles.emptyState}>

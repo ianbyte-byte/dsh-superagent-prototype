@@ -63,6 +63,19 @@ it("opens a team, shows its workbench tabs, opens a task and configures capabili
 	assert.ok(shows("Assign work in the chat—progress will sync here"), "the empty tasks hint");
 	assert.ok(shows("Results will stay here"), "the empty artifacts title");
 
+	// The model selector at the Recent tasks heading: the Auto button opens its popover with the Auto switch.
+	const modelButton = document.querySelector("[data-agent-team-model-button]");
+	assert.ok(modelButton !== null, "the model selector button");
+	await page.user.click(modelButton);
+	await waitFor(() => assert.ok(document.querySelector("[data-agent-team-model-popover]") !== null));
+	assert.ok(document.querySelector("[data-agent-team-model-auto]") !== null, "the Auto switch");
+	assert.ok(shows("Built-in models"), "the built-in models label");
+	// Close it through its backdrop (the backdrop covers the button while the popover is open).
+	const backdrop = document.querySelector('[data-agent-team-model-select] button[aria-label="Close"]');
+	assert.ok(backdrop !== null, "the popover's backdrop");
+	await page.user.click(backdrop);
+	await waitFor(() => assert.ok(document.querySelector("[data-agent-team-model-popover]") === null));
+
 	// A task in the team workspace: the Details tab lists it and a press opens its tab in the workbench.
 	const session = await page.things.makeWorkspace({
 		workspace: team!,

@@ -186,7 +186,9 @@ export function Workbench({
 							))}
 						</div>
 						<div className={styles.subBody}>
-							{subTab === "detail" ? <DetailTab member={member} onOpenTask={onPickTask} tasks={tasks} /> : null}
+							{subTab === "detail" ? (
+								<DetailTab member={member} onOpenTask={onPickTask} tasks={tasks} team={team} />
+							) : null}
 							{subTab === "ability" ? (
 								<AbilityTab
 									config={configs.find((config) => config.member === member.id)}

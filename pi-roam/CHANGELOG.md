@@ -1,3 +1,9 @@
+## [0.2.3]
+
+### Added
+
+- The rail brand menu follows Trae's layout: an "Agent Team · 你的 AI 团队工作台" entry at the top returns to the app's home page (the teams list), followed by a divider and the teams to switch to (the current team highlighted).
+
 ## [0.2.2]
 
 ### Added

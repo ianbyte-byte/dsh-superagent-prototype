@@ -211,4 +211,13 @@ it("opens a team, shows its workbench tabs, opens a task and configures capabili
 	assert.ok(document.querySelector("[data-agent-team-flow-new]") !== null, "the New flow button");
 	await press(page, "[data-agent-team-member]");
 	await waitFor(() => assert.ok(document.querySelector("[data-agent-team-chat]") !== null));
+
+	// The brand menu: the app home entry goes back to the teams home, beside the teams to switch to.
+	await press(page, "[data-agent-team-brand]");
+	await waitFor(() => assert.ok(document.querySelector("[data-agent-team-team-menu]") !== null));
+	assert.ok(document.querySelector("[data-agent-team-app-home]") !== null, "the app home entry");
+	assert.ok(document.querySelector("[data-agent-team-team]") !== null, "a team entry");
+	await press(page, "[data-agent-team-app-home]");
+	await waitFor(() => assert.ok(document.querySelector("[data-agent-team-home]") !== null));
+	await waitFor(() => assert.ok(document.querySelector("[data-agent-team-row]") !== null), { timeout: 15000 });
 });

@@ -10,6 +10,7 @@ import {
 	ExpandLessIcon,
 	ExpandMoreIcon,
 	FolderOpenIcon,
+	GroupIcon,
 	homePath,
 	KeepIcon,
 	KeepOffIcon,
@@ -124,32 +125,43 @@ export function Sidebar({
 							onClick={() => setMenuOpen(false)}
 						/>
 						<div className={styles.menu} role="menu" data-agent-team-team-menu="">
-							{teams.map((row) => (
-								<button
-									key={row.row}
-									type="button"
-									role="menuitem"
-									className={styles.menuItem}
-									data-active={row.name === teamName ? "" : undefined}
-									onClick={() => {
-										setMenuOpen(false);
-										links.open({ kind: "workspace", workspace: row.row as WorkspaceId });
-									}}
-								>
-									{row.name}
-								</button>
-							))}
 							<button
 								type="button"
 								role="menuitem"
-								className={styles.menuItem}
+								className={styles.appMenuItem}
+								aria-label={t("appHome")}
+								data-agent-team-app-home=""
 								onClick={() => {
 									setMenuOpen(false);
 									navigate(homePath([], AgentTeamApp));
 								}}
 							>
-								{t("allTeams")}
+								<span className={styles.appMenuIcon} aria-hidden="true">
+									<GroupIcon />
+								</span>
+								<span className={styles.menuItemText}>
+									<span className={styles.menuItemTitle}>{t("app")}</span>
+									<span className={styles.menuItemSub}>{t("appHomeHint")}</span>
+								</span>
 							</button>
+							<div className={styles.menuDivider} />
+							{teams.map((row) => (
+								<button
+									key={row.row}
+									type="button"
+									role="menuitem"
+									className={styles.teamMenuItem}
+									data-active={row.name === teamName ? "" : undefined}
+									data-agent-team-team={row.row}
+									onClick={() => {
+										setMenuOpen(false);
+										links.open({ kind: "workspace", workspace: row.row as WorkspaceId });
+									}}
+								>
+									<span className={styles.menuItemTitle}>{row.name}</span>
+									<span className={styles.menuItemSub}>{t("teamMenuHint")}</span>
+								</button>
+							))}
 						</div>
 					</>
 				)}

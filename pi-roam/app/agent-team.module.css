@@ -935,6 +935,95 @@
 	color: #fafafa;
 }
 
+.sideTop .menu {
+	inline-size: 240px;
+}
+
+.appMenuItem {
+	display: flex;
+	align-items: center;
+	gap: 10px;
+	padding: 8px;
+	border: none;
+	border-radius: 8px;
+	background: transparent;
+	color: var(--at-text);
+	text-align: start;
+	cursor: pointer;
+}
+
+.appMenuItem:hover {
+	background: var(--at-hover);
+}
+
+.appMenuIcon {
+	display: grid;
+	place-items: center;
+	flex: none;
+	inline-size: 32px;
+	block-size: 32px;
+	border-radius: 8px;
+	background: #587eb5;
+	color: #ffffff;
+}
+
+.appMenuIcon svg {
+	inline-size: 18px;
+	block-size: 18px;
+}
+
+.menuItemText {
+	display: flex;
+	flex-direction: column;
+	gap: 1px;
+	min-inline-size: 0;
+}
+
+.menuItemTitle {
+	overflow: hidden;
+	color: var(--at-text);
+	font-size: 14px;
+	line-height: 20px;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+.menuItemSub {
+	overflow: hidden;
+	color: var(--at-dim);
+	font-size: 12px;
+	line-height: 18px;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+.menuDivider {
+	block-size: 1px;
+	margin: 4px 6px;
+	background: var(--at-border);
+}
+
+.teamMenuItem {
+	display: flex;
+	flex-direction: column;
+	gap: 1px;
+	padding: 8px;
+	border: none;
+	border-radius: 8px;
+	background: transparent;
+	text-align: start;
+	cursor: pointer;
+}
+
+.teamMenuItem:hover,
+.teamMenuItem[data-active] {
+	background: var(--at-hover);
+}
+
+.teamMenuItem[data-active] .menuItemTitle {
+	color: #fafafa;
+}
+
 a.menuItem {
 	display: block;
 	text-decoration: none;

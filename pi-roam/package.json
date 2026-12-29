@@ -1,6 +1,6 @@
 {
 	"name": "dsh-agentteam",
-	"version": "0.2.3",
+	"version": "0.2.4",
 	"description": "Agent Team for Pi Roam, adapted from the dsh-superagent prototype: a team assistant dispatches tasks to specialist agents in their own sessions, with a task overview, an artifact space and an agent flow.",
 	"keywords": [
 		"pi-roam-plugin"

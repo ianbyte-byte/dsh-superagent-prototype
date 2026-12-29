@@ -215,6 +215,7 @@ it("opens a team, shows its workbench tabs, opens a task and configures capabili
 	// The brand menu: the app home entry goes back to the teams home, beside the teams to switch to.
 	await press(page, "[data-agent-team-brand]");
 	await waitFor(() => assert.ok(document.querySelector("[data-agent-team-team-menu]") !== null));
+	assert.ok(document.querySelector("[data-agent-team-pi-home]") !== null, "the Pi Roam home entry");
 	assert.ok(document.querySelector("[data-agent-team-app-home]") !== null, "the app home entry");
 	assert.ok(document.querySelector("[data-agent-team-team]") !== null, "a team entry");
 	await press(page, "[data-agent-team-app-home]");

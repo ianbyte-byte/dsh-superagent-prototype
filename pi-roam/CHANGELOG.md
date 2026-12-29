@@ -1,3 +1,9 @@
+## [0.2.4]
+
+### Added
+
+- The rail brand menu adds a "Pi Roam · 回到 Pi Roam 主页面" entry (the Pi mark) above the Agent Team entry, going back to Pi Roam's home page (\`/?app=pi.home.app\`).
+
 ## [0.2.3]
 
 ### Added

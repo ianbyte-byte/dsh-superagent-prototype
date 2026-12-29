@@ -16,6 +16,7 @@ import {
 	KeepOffIcon,
 	KeyboardArrowDownIcon,
 	navigate,
+	PiMark,
 	useLinks,
 	useMessages,
 	useWorkspace,
@@ -125,6 +126,25 @@ export function Sidebar({
 							onClick={() => setMenuOpen(false)}
 						/>
 						<div className={styles.menu} role="menu" data-agent-team-team-menu="">
+							<button
+								type="button"
+								role="menuitem"
+								className={styles.appMenuItem}
+								aria-label={t("piHomeHint")}
+								data-agent-team-pi-home=""
+								onClick={() => {
+									setMenuOpen(false);
+									navigate(homePath([]));
+								}}
+							>
+								<span className={styles.piMenuIcon} aria-hidden="true">
+									<PiMark size={18} />
+								</span>
+								<span className={styles.menuItemText}>
+									<span className={styles.menuItemTitle}>{t("piHome")}</span>
+									<span className={styles.menuItemSub}>{t("piHomeHint")}</span>
+								</span>
+							</button>
 							<button
 								type="button"
 								role="menuitem"

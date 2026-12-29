@@ -1,3 +1,24 @@
+## [0.2.2]
+
+### Added
+
+- Acceptance report (`ACCEPTANCE.md`) validated against the Grok Build article "Reinventing the SDLC around superintelligence" and a real end-to-end development task run by the team.
+- Team switcher menu on the rail brand (teams list and All teams); the brand now shows the team's name.
+- Collapsible Pinned and Agent team sections on the rail; live working dot on member rows; pin buttons carry `data-agent-team-pin` and `aria-pressed`.
+- Flow cards' task titles open the task tab; page tabs, search boxes, view toggles, artifact kind chips, flow tabs and member chips carry stable `data-agent-team-*` attributes.
+- Task overview: Queued status option; board card times show Today, Yesterday or a date.
+
+### Fixed
+
+- New team: creating without a model is blocked with "Choose a model." instead of making a team whose sessions have no model.
+- Model selector: sets the member's main conversation model (and its session default); Auto clears it back to the team's Session defaults; the Computer tab shows the effective model.
+- Add member: a team made before the office kind existed shows "Enable member management" instead of loading forever.
+- Capabilities, role setting and team norms: no duplicate things are made while loading or without edit rights; edit and add controls are hidden or disabled when read-only.
+- Workbench: the member tab keeps the picked specialist; task-tab member chats use their own composer placeholder; the composer resets its height after sending; report bubbles show the outcome label.
+- Chat and task tab: a failed or unavailable conversation feed shows its error instead of an empty pane.
+- Server: blank member name/role/duties are rejected; a final task outcome cannot change to another status (same-status re-reports are allowed); `markWorking` only applies to queued or working tasks; a report's artifacts merge with the task's (known paths take the latest action, new paths append).
+- Shared tabs show "Nothing has been shared with you yet" instead of a generic empty state.
+
 ## [0.2.1]
 
 ### Added

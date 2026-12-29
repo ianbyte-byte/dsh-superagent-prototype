@@ -44,6 +44,7 @@
 }
 
 .sideTop {
+	position: relative;
 	display: flex;
 	align-items: center;
 	justify-content: space-between;
@@ -152,6 +153,22 @@
 	display: inline-flex;
 	align-items: center;
 	gap: 2px;
+}
+
+.sectionToggle {
+	display: inline-flex;
+	align-items: center;
+	gap: 2px;
+	padding: 0;
+	border: none;
+	background: transparent;
+	color: inherit;
+	font: inherit;
+	cursor: pointer;
+}
+
+.sectionToggle:hover {
+	color: var(--at-text);
 }
 
 .sectionChevron {
@@ -493,8 +510,21 @@
 }
 
 .reportTitle {
+	display: flex;
+	align-items: center;
+	gap: 8px;
 	margin-block-end: 4px;
 	font-weight: 600;
+}
+
+.reportLabel {
+	padding: 0 8px;
+	border-radius: 9999px;
+	background: var(--at-hover);
+	color: var(--at-text-2);
+	font-size: 11px;
+	font-weight: 400;
+	line-height: 18px;
 }
 
 .noteSender {
@@ -898,6 +928,32 @@
 
 .menuItem:hover {
 	background: var(--at-hover);
+}
+
+.menuItem[data-active] {
+	background: var(--at-hover);
+	color: #fafafa;
+}
+
+a.menuItem {
+	display: block;
+	text-decoration: none;
+}
+
+.memberWorkingDot {
+	flex: none;
+	inline-size: 7px;
+	block-size: 7px;
+	border-radius: 50%;
+	background: #4f9cff;
+}
+
+.memberTop .memberWorkingDot {
+	margin-inline-start: auto;
+}
+
+.memberTop .memberWorkingDot + .memberTime {
+	margin-inline-start: 0;
 }
 
 .menuEmpty {
@@ -2827,10 +2883,20 @@
 }
 
 .flowTaskTitle {
+	padding: 0;
+	border: none;
+	background: transparent;
 	color: #fafafa;
+	font: inherit;
 	font-size: 14px;
 	font-weight: 500;
 	line-height: 20px;
+	text-align: start;
+	cursor: pointer;
+}
+
+.flowTaskTitle:hover {
+	color: var(--at-green);
 }
 
 .flowTaskMeta {

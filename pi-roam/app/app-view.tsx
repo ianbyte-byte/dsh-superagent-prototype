@@ -144,6 +144,7 @@ function TeamApp({ team, route }: { readonly team: WorkspaceId; readonly route: 
 	const configRows = useThings(team, { kind: MemberConfigKind, from: "here" });
 	const officeRows = useThings(team, { kind: OfficeKind, from: "here" });
 	const officeRow = officeRows.kind === "ready" ? officeRows.rows[0] : undefined;
+	const officeMissing = officeRows.kind === "ready" && officeRows.rows.length === 0;
 	const officeHold = useThing(
 		OfficeKind,
 		team,
@@ -154,6 +155,7 @@ function TeamApp({ team, route }: { readonly team: WorkspaceId; readonly route: 
 	const [openTasks, setOpenTasks] = useState<readonly TaskId[]>([]);
 	const [seed, setSeed] = useState<ComposerSeed | null>(null);
 	const [pinned, setPinned] = useState<readonly MemberId[]>([]);
+	const teams = useSelection(TeamsSelection, { workspace: PI_WORKSPACE });
 
 	// Each member thing's state, held live; rows and holds pair by index.
 	const memberParams = useMemo(
@@ -256,7 +258,8 @@ function TeamApp({ team, route }: { readonly team: WorkspaceId; readonly route: 
 		setOpenTasks((list) => list.filter((id) => id !== task));
 		setPicked((current) => (current?.kind === "task" && current.task === task ? null : current));
 	}, []);
-	const showMember = useCallback(() => setPicked(null), []);
+	// The member tab keeps the member picked; from a task tab it goes back to the team assistant's workbench.
+	const showMember = useCallback(() => setPicked((current) => (current?.kind === "member" ? current : null)), []);
 	const openMember = useCallback(
 		(member: MemberId) => {
 			setPicked({ kind: "member", member });
@@ -293,6 +296,7 @@ function TeamApp({ team, route }: { readonly team: WorkspaceId; readonly route: 
 			pinned={pinned}
 			tasks={tasks}
 			teamName={teamName}
+			teams={teams.kind === "ready" ? teams.rows : []}
 		/>
 	);
 
@@ -305,7 +309,7 @@ function TeamApp({ team, route }: { readonly team: WorkspaceId; readonly route: 
 			)}
 			{sheet.isOpen("add-member") && (
 				<SheetFrame title={t("addMember")} onClose={() => sheet.close()}>
-					<AddMemberForm close={sheet.close} office={officeHold} team={team} />
+					<AddMemberForm close={sheet.close} missing={officeMissing} office={officeHold} team={team} />
 				</SheetFrame>
 			)}
 		</>
@@ -319,7 +323,13 @@ function TeamApp({ team, route }: { readonly team: WorkspaceId; readonly route: 
 					{route.value === "tasks" ? <TasksView onOpen={openTask} tasks={tasks} /> : null}
 					{route.value === "artifacts" ? <ArtifactsView onOpen={openTask} tasks={tasks} /> : null}
 					{route.value === "flow" ? (
-						<FlowView members={members} onNew={newTask} onOpenMember={openMember} tasks={tasks} />
+						<FlowView
+							members={members}
+							onNew={newTask}
+							onOpenMember={openMember}
+							onOpenTask={openTask}
+							tasks={tasks}
+						/>
 					) : null}
 				</main>
 				{sheets}
@@ -363,6 +373,7 @@ function TeamApp({ team, route }: { readonly team: WorkspaceId; readonly route: 
 			</section>
 			<Workbench
 				configs={configs}
+				configsKnown={configRows.kind === "ready"}
 				members={members}
 				onCloseTask={closeTask}
 				onGoChat={goChat}

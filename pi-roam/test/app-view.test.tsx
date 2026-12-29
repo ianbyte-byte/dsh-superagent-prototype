@@ -23,6 +23,19 @@ function shows(text: string): boolean {
 	return [...document.querySelectorAll("body *")].some((node) => node.textContent?.trim() === text);
 }
 
+/** Waits for selector's element to be on the page and enabled, then clicks it as a person. */
+async function press(page: { readonly user: { click: (element: Element) => Promise<void> } }, selector: string) {
+	await waitFor(
+		() => {
+			const element = document.querySelector(selector) as (HTMLElement & { readonly disabled?: boolean }) | null;
+			assert.ok(element !== null, `${selector} is on the page`);
+			assert.notEqual(element.disabled, true, `${selector} is enabled`);
+		},
+		{ timeout: 15000 },
+	);
+	await page.user.click(document.querySelector(selector)!);
+}
+
 it("opens a team, shows its workbench tabs, opens a task and configures capabilities and team norms", async () => {
 	let team: WorkspaceId | undefined;
 	const page = await componentPage({
@@ -111,16 +124,16 @@ it("opens a team, shows its workbench tabs, opens a task and configures capabili
 	});
 	assert.ok(shows("组件分析"), "the recent task's title");
 	assert.ok(document.querySelector("[data-agent-team-recent-artifact]") !== null, "the recent artifact");
-	await page.user.click(document.querySelector("[data-agent-team-recent-task]")!);
+	await press(page, "[data-agent-team-recent-task]");
 	await waitFor(() => assert.ok(document.querySelector("[data-agent-team-task]") !== null));
 	assert.ok(shows("Working"), "the task's status word");
 	assert.ok(shows("梳理 plant-edm 的组件并排序。"), "the task's brief");
 	// Back to the member's workbench from its tab.
-	await page.user.click(document.querySelector('[data-agent-team-wb-tab="member"]')!);
+	await press(page, '[data-agent-team-wb-tab="member"]');
 	await waitFor(() => assert.ok(document.querySelector("[data-agent-team-profile]") !== null));
 
 	// Capabilities tab: role setting, toolbox and knowledge base.
-	await page.user.click(document.querySelector('[data-agent-team-subtab="ability"]')!);
+	await press(page, '[data-agent-team-subtab="ability"]');
 	await waitFor(() => assert.ok(document.querySelector("[data-agent-team-ability]") !== null));
 	assert.ok(shows("Role setting"));
 	assert.ok(shows("Toolbox"));
@@ -130,39 +143,42 @@ it("opens a team, shows its workbench tabs, opens a task and configures capabili
 	assert.ok(shows("Equip it with tools and skills"));
 	assert.ok(shows("Build its knowledge base"));
 
-	// Add a toolbox item through its sheet.
-	await page.user.click(document.querySelector("[data-agent-team-add-tool]")!);
+	// Add a toolbox item through its sheet (the add button shows once the member's configuration is read).
+	await waitFor(() => assert.ok(document.querySelector("[data-agent-team-add-tool]") !== null));
+	await press(page, "[data-agent-team-add-tool]");
 	const toolName = await page.screen.findByLabelText("Name");
 	await page.user.type(toolName, "代码审查");
-	await page.user.click(document.querySelector("[data-agent-team-tool-submit]")!);
+	await press(page, "[data-agent-team-tool-submit]");
 	await waitFor(() => assert.ok(document.querySelector('[data-agent-team-tool="代码审查"]') !== null), {
 		timeout: 15000,
 	});
 	// Add a knowledge item through its sheet.
-	await page.user.click(document.querySelector("[data-agent-team-add-knowledge]")!);
-	await page.user.click(document.querySelector('[data-agent-team-knowledge-kind="link"]')!);
+	await waitFor(() => assert.ok(document.querySelector("[data-agent-team-add-knowledge]") !== null));
+	await press(page, "[data-agent-team-add-knowledge]");
+	await press(page, '[data-agent-team-knowledge-kind="link"]');
 	await page.user.type(await page.screen.findByLabelText("Title"), "团队规范");
 	await page.user.type(await page.screen.findByLabelText("Link"), "https://example.com/norms");
-	await page.user.click(document.querySelector("[data-agent-team-knowledge-submit]")!);
+	await press(page, "[data-agent-team-knowledge-submit]");
 	await waitFor(() => assert.ok(document.querySelector('[data-agent-team-knowledge="团队规范"]') !== null), {
 		timeout: 15000,
 	});
 
 	// "Chat" seeds the team assistant's composer with a configuration request.
-	await page.user.click(document.querySelector('[data-agent-team-go-chat="ability"]')!);
+	await press(page, '[data-agent-team-go-chat="ability"]');
 	await waitFor(() => {
 		const composer = document.querySelector("[data-agent-team-composer]") as HTMLTextAreaElement | null;
 		assert.ok((composer?.value ?? "").includes("团队助理"), "the composer is seeded");
 	});
 
 	// Team norms tab: the team's working norms, edited in place.
-	await page.user.click(document.querySelector('[data-agent-team-subtab="norms"]')!);
+	await press(page, '[data-agent-team-subtab="norms"]');
 	await waitFor(() => assert.ok(document.querySelector("[data-agent-team-norms]") !== null));
 	const normsText = document.querySelector("[data-agent-team-norms-text]")?.textContent ?? "";
 	assert.equal(normsText, DEFAULT_NORMS);
-	await page.user.click(document.querySelector("[data-agent-team-edit-norms]")!);
+	await waitFor(() => assert.ok(document.querySelector("[data-agent-team-edit-norms]") !== null));
+	await press(page, "[data-agent-team-edit-norms]");
 	await page.user.type(document.querySelector("[data-agent-team-norms-input]")!, "\n补充一条约定。");
-	await page.user.click(document.querySelector("[data-agent-team-save-norms]")!);
+	await press(page, "[data-agent-team-save-norms]");
 	await waitFor(
 		() => {
 			const text = document.querySelector("[data-agent-team-norms-text]")?.textContent ?? "";
@@ -172,27 +188,27 @@ it("opens a team, shows its workbench tabs, opens a task and configures capabili
 	);
 
 	// Computer tab: the member's computer, folder, model and session.
-	await page.user.click(document.querySelector('[data-agent-team-subtab="computer"]')!);
+	await press(page, '[data-agent-team-subtab="computer"]');
 	await waitFor(() => assert.ok(document.querySelector("[data-agent-team-computer]") !== null));
 	assert.ok(shows("Computer"));
 	assert.ok(shows("Working folder"));
 	assert.ok(shows("Model"));
 
 	// The overview screens from the rail, then back to the chat from the brand.
-	await page.user.click(document.querySelector('[data-agent-team-nav="tasks"]')!);
+	await press(page, '[data-agent-team-nav="tasks"]');
 	await waitFor(() => assert.ok(document.querySelector("[data-agent-team-tasks]") !== null));
 	assert.ok(document.querySelector("[data-agent-team-task-row]") !== null, "the task overview lists the task");
 	assert.strictEqual(document.querySelectorAll("[data-agent-team-column]").length, 4, "the board's four columns");
 	for (const label of ["In progress", "Completed", "Blocked", "Failed"])
 		assert.ok(shows(label), `the column ${label}`);
-	await page.user.click(document.querySelector('[data-agent-team-nav="artifacts"]')!);
+	await press(page, '[data-agent-team-nav="artifacts"]');
 	await waitFor(() => assert.ok(document.querySelector("[data-agent-team-artifacts]") !== null));
 	assert.ok(document.querySelector("[data-agent-team-artifact]") !== null, "the artifact space lists the artifact");
 	assert.ok(shows("Created by me"), "the artifacts' own tab");
-	await page.user.click(document.querySelector('[data-agent-team-nav="flow"]')!);
+	await press(page, '[data-agent-team-nav="flow"]');
 	await waitFor(() => assert.ok(document.querySelector("[data-agent-team-flow]") !== null));
 	assert.ok(document.querySelector("[data-agent-team-flow-task]") !== null, "the flow lists the task");
 	assert.ok(document.querySelector("[data-agent-team-flow-new]") !== null, "the New flow button");
-	await page.user.click(document.querySelector("[data-agent-team-sidebar] button")!);
+	await press(page, "[data-agent-team-member]");
 	await waitFor(() => assert.ok(document.querySelector("[data-agent-team-chat]") !== null));
 });

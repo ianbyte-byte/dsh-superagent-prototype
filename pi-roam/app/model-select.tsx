@@ -17,7 +17,7 @@ import {
 	useThings,
 } from "@earendil-works/pi-roam/v1/web";
 import { firstOffered, shownChoice, useSessionModels } from "@earendil-works/pi-roam/v1/web/providers";
-import { useSessionAgent } from "@earendil-works/pi-roam/v1/web/sessions";
+import { useMainConversation, useSessionAgent } from "@earendil-works/pi-roam/v1/web/sessions";
 import { useCallback, useLayoutEffect, useRef, useState } from "react";
 import { messages } from "../messages.ts";
 import styles from "./agent-team.module.css";
@@ -70,6 +70,8 @@ export function ModelSelect({ team, session }: { readonly team: WorkspaceId; rea
 	} | null>(null);
 	const buttonRef = useRef<HTMLButtonElement>(null);
 	const agent = useSessionAgent(session, AGENT_READ);
+	const mainHold = useMainConversation(session);
+	const main = mainHold.kind === "ready" ? mainHold.main : undefined;
 	const offered = useSessionModels(session, "own");
 	const defaultsRows = useThings(team, { kind: SessionDefaultsKind, from: "here" });
 	const defaultsRow = defaultsRows.kind === "ready" ? defaultsRows.rows[0] : undefined;
@@ -124,7 +126,10 @@ export function ModelSelect({ team, session }: { readonly team: WorkspaceId; rea
 	}, [open, placePopover]);
 	const setModel = async (choice: ModelChoice | null) => {
 		if (configure === undefined) return;
-		const result = await action.run((ctx) => configure.setModel({ model: choice }, ctx));
+		// Name the main conversation: it covers its own setting and (main being the session's) the session default.
+		const result = await action.run((ctx) =>
+			configure.setModel(main === undefined ? { model: choice } : { conversation: main, model: choice }, ctx),
+		);
 		if (result.kind === "done") setOpen(false);
 	};
 	const toggleAuto = () => {

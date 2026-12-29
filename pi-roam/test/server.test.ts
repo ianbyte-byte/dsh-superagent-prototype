@@ -484,5 +484,43 @@ describe("dispatch and report", () => {
 
 		const notice = await waitForEntry(assistant.session, "完成组件梳理");
 		assert.ok(entryText(notice).includes("docs/plant-edm.md"));
+
+		// A later report merges its artifacts: a known path takes the latest action, new paths append.
+		const again = await asServer(async (ctx) => {
+			const ref = await ctx.get(TaskKind.contract, { workspace: team, thing: dispatched.task });
+			try {
+				return await ref.report!(
+					{
+						status: "done",
+						summary: "补充：按验收意见修正并复测。",
+						artifacts: [
+							{ path: "docs/plant-edm.md", action: "edited" },
+							{ path: "src/extra.ts", action: "created" },
+						],
+					},
+					ctx,
+				);
+			} finally {
+				ref.release();
+			}
+		});
+		assert.deepEqual(again, { status: "done", notified: true });
+		const merged = await taskOf(dispatched.task);
+		assert.deepEqual(merged.artifacts, [
+			{ path: "docs/plant-edm.md", action: "edited" },
+			{ path: "src/extra.ts", action: "created" },
+		]);
+
+		// A final outcome cannot silently change to another status; a person or the team assistant must reopen it.
+		await assert.rejects(
+			asServer(async (ctx) => {
+				const ref = await ctx.get(TaskKind.contract, { workspace: team, thing: dispatched.task });
+				try {
+					return await ref.report!({ status: "working", summary: "回到进行中" }, ctx);
+				} finally {
+					ref.release();
+				}
+			}),
+		);
 	});
 });

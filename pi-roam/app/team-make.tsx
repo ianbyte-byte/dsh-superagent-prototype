@@ -40,15 +40,17 @@ export function TeamMake({ workspace, onState }: MakeProps<TeamInput>) {
 					? { kind: "missing", line: nearest.error }
 					: location === null
 						? { kind: "missing", line: t("chooseFolder") }
-						: {
-								kind: "ready",
-								input: {
-									folder: location.folder,
-									machine: location.machine,
-									model: shownModel,
-									...(priv ? { private: true } : {}),
+						: shownModel === null
+							? { kind: "missing", line: t("chooseModel") }
+							: {
+									kind: "ready",
+									input: {
+										folder: location.folder,
+										machine: location.machine,
+										model: shownModel,
+										...(priv ? { private: true } : {}),
+									},
 								},
-							},
 		[nearest, location, shownModel, priv, t],
 	);
 	return (

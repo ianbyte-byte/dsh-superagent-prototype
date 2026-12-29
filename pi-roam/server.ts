@@ -236,6 +236,8 @@ export default defineFacet((host) => {
 				markWorking: async (_args, ctx) => {
 					const current = state.value.value;
 					assertAssignee(caller, current, "mark the task as working");
+					if (current.status !== "queued" && current.status !== "working")
+						throw invalid("args", `agent-team: task ${thing} is ${current.status} and can't go back to working`);
 					await state.update((s) => ({ ...s, status: "working", updatedAt: epochNow() }), ctx);
 					return null;
 				},
@@ -243,13 +245,21 @@ export default defineFacet((host) => {
 					runtime.value.host.root(async (root) => {
 						const current = state.value.value;
 						assertAssignee(caller, current, "report on the task");
+						// A final outcome stays until a person or the team assistant reopens the task; the same status may be re-reported.
+						const terminal =
+							current.status === "done" || current.status === "blocked" || current.status === "failed";
+						if (terminal && args.status !== current.status)
+							throw invalid(
+								"args",
+								`agent-team: task ${thing} is already ${current.status} and can't change to ${args.status}`,
+							);
 						let next = current;
 						await state.update((s) => {
 							next = {
 								...s,
 								status: args.status,
 								summary: args.summary,
-								artifacts: args.artifacts ?? s.artifacts,
+								artifacts: mergeArtifacts(s.artifacts, args.artifacts),
 								seq: s.seq + 1,
 								updatedAt: epochNow(),
 							};
@@ -340,6 +350,10 @@ export default defineFacet((host) => {
 						const things = await root.get(Things, {});
 						const existing = await listThings(root, workspace, MemberKind.name);
 						const name = args.name.trim();
+						const role = args.role.trim();
+						const duties = args.duties.trim();
+						if (name === "" || role === "" || duties === "")
+							throw invalid("args", "agent-team: a member's name, role and duties must not be blank");
 						if (existing.some((row) => row.name === name))
 							throw invalid("args", `agent-team: a member named "${name}" already exists`);
 						// The new member goes after the last one in the sidebar.
@@ -354,11 +368,11 @@ export default defineFacet((host) => {
 						}
 						const spec: MemberSpec = {
 							name,
-							role: args.role.trim(),
-							blurb: args.blurb.trim(),
+							role,
+							blurb: args.blurb.trim() === "" ? role : args.blurb.trim(),
 							assistant: false,
 							order: order + 1,
-							duties: args.duties.trim(),
+							duties,
 						};
 						const by: Source =
 							caller.kind === "person"
@@ -649,4 +663,12 @@ async function thisDevice(ctx: Ctx<PiRoamPrincipal>): Promise<MachineId> {
 	const device = (await ctx.get(OneThing, { kind: ThisDevice.name })).thing.value;
 	if (device === "") throw forbidden("agent-team: no machine for the team");
 	return device as MachineId;
+}
+
+/** Merges a report's artifacts into the task's: a known path takes the latest action in its place, new paths append. */
+function mergeArtifacts(previous: readonly Artifact[], next: readonly Artifact[] | undefined): Artifact[] {
+	if (next === undefined) return [...previous];
+	const merged = new Map(previous.map((artifact) => [artifact.path, artifact]));
+	for (const artifact of next) merged.set(artifact.path, artifact);
+	return [...merged.values()];
 }

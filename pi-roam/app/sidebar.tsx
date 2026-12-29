@@ -3,21 +3,26 @@
 // the agent team with its Create Agent button; each member row carries its icon tile, name (with Super Agent for the
 // assistant), time, latest activity line and a pin toggle on hover.
 
+import type { WorkspaceId } from "@earendil-works/pi-roam/v1";
 import {
 	AddIcon,
 	CallSplitIcon,
 	ExpandLessIcon,
+	ExpandMoreIcon,
 	FolderOpenIcon,
+	homePath,
 	KeepIcon,
 	KeepOffIcon,
 	KeyboardArrowDownIcon,
+	navigate,
+	useLinks,
 	useMessages,
 	useWorkspace,
 	ViewAgendaIcon,
 } from "@earendil-works/pi-roam/v1/web";
 import type { ComponentType } from "react";
-import { useMemo } from "react";
-import type { MemberId } from "../contract.ts";
+import { useMemo, useState } from "react";
+import { AgentTeamApp, type MemberId } from "../contract.ts";
 import { messages } from "../messages.ts";
 import { formatClock, statusKey } from "./activity.ts";
 import styles from "./agent-team.module.css";
@@ -46,8 +51,11 @@ export function Sidebar({
 	onAddMember,
 	pinned,
 	onTogglePin,
+	teams,
 }: {
 	readonly teamName: string;
+	/** The teams the person may open, for the brand menu's switcher. */
+	readonly teams: readonly { readonly row: string; readonly name: string }[];
 	readonly mode: TeamMode;
 	readonly onMode: (mode: TeamMode) => void;
 	readonly members: readonly MemberView[];
@@ -60,6 +68,12 @@ export function Sidebar({
 	readonly onTogglePin: (member: MemberId) => void;
 }) {
 	const { t } = useMessages(messages);
+	const links = useLinks();
+	const [menuOpen, setMenuOpen] = useState(false);
+	const [collapsed, setCollapsed] = useState<{ readonly pinned: boolean; readonly team: boolean }>({
+		pinned: false,
+		team: false,
+	});
 	const assistant = members.find((member) => member.assistant);
 	const specialists = useMemo(
 		() => members.filter((member) => !member.assistant).sort((a, b) => a.order - b.order),
@@ -89,10 +103,56 @@ export function Sidebar({
 	return (
 		<aside className={styles.sidebar} data-agent-team-sidebar="">
 			<div className={styles.sideTop}>
-				<button type="button" className={styles.brand} title={teamName} onClick={() => onMode("team")}>
-					<span className={styles.brandTitle}>{t("brand")}</span>
+				<button
+					type="button"
+					className={styles.brand}
+					title={teamName}
+					aria-expanded={menuOpen}
+					aria-haspopup="menu"
+					data-agent-team-brand=""
+					onClick={() => setMenuOpen((value) => !value)}
+				>
+					<span className={styles.brandTitle}>{teamName === "" ? t("brand") : teamName}</span>
 					<KeyboardArrowDownIcon className={styles.brandChevron} />
 				</button>
+				{menuOpen && (
+					<>
+						<button
+							type="button"
+							className={styles.menuBackdrop}
+							aria-label={t("close")}
+							onClick={() => setMenuOpen(false)}
+						/>
+						<div className={styles.menu} role="menu" data-agent-team-team-menu="">
+							{teams.map((row) => (
+								<button
+									key={row.row}
+									type="button"
+									role="menuitem"
+									className={styles.menuItem}
+									data-active={row.name === teamName ? "" : undefined}
+									onClick={() => {
+										setMenuOpen(false);
+										links.open({ kind: "workspace", workspace: row.row as WorkspaceId });
+									}}
+								>
+									{row.name}
+								</button>
+							))}
+							<button
+								type="button"
+								role="menuitem"
+								className={styles.menuItem}
+								onClick={() => {
+									setMenuOpen(false);
+									navigate(homePath([], AgentTeamApp));
+								}}
+							>
+								{t("allTeams")}
+							</button>
+						</div>
+					</>
+				)}
 				<button
 					type="button"
 					className={styles.newTeamBtn}
@@ -120,37 +180,59 @@ export function Sidebar({
 				))}
 			</nav>
 			<div className={styles.sectionHead}>
-				<span className={styles.sectionLabel}>
-					<ExpandLessIcon className={styles.sectionChevron} />
+				<button
+					type="button"
+					className={styles.sectionToggle}
+					aria-expanded={!collapsed.pinned}
+					data-agent-team-section="pinned"
+					onClick={() => setCollapsed((value) => ({ ...value, pinned: !value.pinned }))}
+				>
+					{collapsed.pinned ? (
+						<ExpandMoreIcon className={styles.sectionChevron} />
+					) : (
+						<ExpandLessIcon className={styles.sectionChevron} />
+					)}
 					{t("pinned")}
-				</span>
+				</button>
 			</div>
-			<div className={styles.members}>
-				{assistant === undefined ? null : (
-					<MemberRow
-						active={isActive(assistant)}
-						latest={latest.get(assistant.id)}
-						member={assistant}
-						onPick={() => onPickMember(assistant)}
-					/>
-				)}
-				{pinnedSpecialists.map((member) => (
-					<MemberRow
-						key={member.id}
-						active={isActive(member)}
-						latest={latest.get(member.id)}
-						member={member}
-						onPick={() => onPickMember(member)}
-						onTogglePin={() => onTogglePin(member.id)}
-						pinned
-					/>
-				))}
-			</div>
+			{!collapsed.pinned && (
+				<div className={styles.members}>
+					{assistant === undefined ? null : (
+						<MemberRow
+							active={isActive(assistant)}
+							latest={latest.get(assistant.id)}
+							member={assistant}
+							onPick={() => onPickMember(assistant)}
+						/>
+					)}
+					{pinnedSpecialists.map((member) => (
+						<MemberRow
+							key={member.id}
+							active={isActive(member)}
+							latest={latest.get(member.id)}
+							member={member}
+							onPick={() => onPickMember(member)}
+							onTogglePin={() => onTogglePin(member.id)}
+							pinned
+						/>
+					))}
+				</div>
+			)}
 			<div className={styles.sectionHead}>
-				<span className={styles.sectionLabel}>
-					<ExpandLessIcon className={styles.sectionChevron} />
+				<button
+					type="button"
+					className={styles.sectionToggle}
+					aria-expanded={!collapsed.team}
+					data-agent-team-section="team"
+					onClick={() => setCollapsed((value) => ({ ...value, team: !value.team }))}
+				>
+					{collapsed.team ? (
+						<ExpandMoreIcon className={styles.sectionChevron} />
+					) : (
+						<ExpandLessIcon className={styles.sectionChevron} />
+					)}
 					{t("members")}
-				</span>
+				</button>
 				<button
 					type="button"
 					className={styles.addMemberBtn}
@@ -162,19 +244,21 @@ export function Sidebar({
 					<AddIcon />
 				</button>
 			</div>
-			<div className={styles.members}>
-				{teamSpecialists.map((member) => (
-					<MemberRow
-						key={member.id}
-						active={isActive(member)}
-						latest={latest.get(member.id)}
-						member={member}
-						onPick={() => onPickMember(member)}
-						onTogglePin={() => onTogglePin(member.id)}
-						pinned={false}
-					/>
-				))}
-			</div>
+			{!collapsed.team && (
+				<div className={styles.members}>
+					{teamSpecialists.map((member) => (
+						<MemberRow
+							key={member.id}
+							active={isActive(member)}
+							latest={latest.get(member.id)}
+							member={member}
+							onPick={() => onPickMember(member)}
+							onTogglePin={() => onTogglePin(member.id)}
+							pinned={false}
+						/>
+					))}
+				</div>
+			)}
 		</aside>
 	);
 }
@@ -205,9 +289,19 @@ function MemberRow({
 			: activity !== undefined
 				? formatClock(activity.touchedAt)
 				: "";
-	const line = latest !== undefined ? `${t(statusKey(latest.status))} · ${latest.title}` : member.blurb;
+	const working = activity?.summary?.run === "busy";
+	const line = working
+		? `${t("working")}${latest === undefined ? "" : ` · ${latest.title}`}`
+		: latest !== undefined
+			? `${t(statusKey(latest.status))} · ${latest.title}`
+			: member.blurb;
 	return (
-		<div className={styles.memberRow} data-active={active ? "" : undefined} data-agent-team-member={member.id}>
+		<div
+			className={styles.memberRow}
+			data-active={active ? "" : undefined}
+			data-agent-team-member={member.id}
+			data-working={working ? "" : undefined}
+		>
 			<button type="button" className={styles.memberOpen} onClick={onPick}>
 				<span className={styles.avatar} data-tone={roleTone(member)} aria-hidden="true">
 					<RoleIcon member={member} />
@@ -216,6 +310,9 @@ function MemberRow({
 					<span className={styles.memberTop}>
 						<span className={styles.memberName}>{member.name}</span>
 						{member.assistant && <span className={styles.badge}>{t("superAgent")}</span>}
+						{working && (
+							<span className={styles.memberWorkingDot} data-agent-team-working="" aria-hidden="true" />
+						)}
 						<span className={styles.memberTime}>{time}</span>
 					</span>
 					<span className={styles.memberLine}>{line}</span>
@@ -226,6 +323,8 @@ function MemberRow({
 					type="button"
 					className={styles.pinBtn}
 					aria-label={t("pinned")}
+					aria-pressed={pinned === true}
+					data-agent-team-pin={member.id}
 					title={t("pinned")}
 					onClick={onTogglePin}
 				>

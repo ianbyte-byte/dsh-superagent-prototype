@@ -66,11 +66,14 @@ export function AbilityTab({
 	team,
 	member,
 	config,
+	configKnown,
 	onGoChat,
 }: {
 	readonly team: WorkspaceId;
 	readonly member: MemberView;
 	readonly config: ConfigView | undefined;
+	/** The team's capability configuration list has answered (a missing config is truly missing, not loading). */
+	readonly configKnown: boolean;
 	readonly onGoChat: (text: string) => void;
 }) {
 	const { t } = useMessages(messages);
@@ -88,13 +91,17 @@ export function AbilityTab({
 	const roleAction = useAction();
 	const [editingRole, setEditingRole] = useState(false);
 	const [roleDraft, setRoleDraft] = useState("");
+	// The role setting can be saved by editing its instructions thing, or by making one when the session has none yet
+	// (never while the thing or the list is still loading, which would make a duplicate).
+	const roleMissing = instructions.kind === "ready" && roleRow === undefined;
+	const roleEdit = roleHold.kind === "ready" ? roleHold.held.can.edit : undefined;
+	const roleCanSave = roleEdit !== undefined || roleMissing;
 	const saveRole = async () => {
 		const text = roleDraft.trim();
-		if (text === "") return;
-		const edit = roleHold.kind === "ready" ? roleHold.held.can.edit : undefined;
+		if (text === "" || !roleCanSave) return;
 		const result =
-			edit !== undefined
-				? await roleAction.run((ctx) => edit.set({ text }, ctx))
+			roleEdit !== undefined
+				? await roleAction.run((ctx) => roleEdit.set({ text }, ctx))
 				: await roleAction.run((ctx) =>
 						makeIn(member.session, InstructionsKind, { name: "角色设定", input: { text } }, ctx),
 					);
@@ -110,6 +117,9 @@ export function AbilityTab({
 		CONFIG_READ,
 	);
 	const editConfig = configHold.kind === "ready" ? configHold.held.can.edit : undefined;
+	// Making a configuration is only right when the list answered and this member truly has none.
+	const configMissing = config === undefined && configKnown;
+	const configEditable = editConfig !== undefined || configMissing;
 	const toolbox = config?.toolbox ?? [];
 	const knowledge = config?.knowledge ?? [];
 	const removeAction = useAction();
@@ -140,7 +150,7 @@ export function AbilityTab({
 			<section className={styles.block}>
 				<div className={styles.blockHead}>
 					<h3 className={styles.blockTitle}>{t("roleSetting")}</h3>
-					{editingRole ? null : (
+					{editingRole || !roleCanSave ? null : (
 						<button
 							type="button"
 							className={styles.editBtn}
@@ -160,6 +170,7 @@ export function AbilityTab({
 							aria-label={t("roleSetting")}
 							data-agent-team-role-input=""
 							disabled={roleAction.pending}
+							placeholder={t("roleEditPlaceholder")}
 							onChange={(event) => setRoleDraft(event.currentTarget.value)}
 							rows={5}
 							value={roleDraft}
@@ -172,7 +183,7 @@ export function AbilityTab({
 								type="button"
 								className={styles.primaryBtn}
 								data-agent-team-save-role=""
-								disabled={roleDraft.trim() === "" || roleAction.pending}
+								disabled={roleDraft.trim() === "" || !roleCanSave || roleAction.pending}
 								onClick={() => void saveRole()}
 							>
 								{t("save")}
@@ -190,7 +201,7 @@ export function AbilityTab({
 			<section className={styles.block}>
 				<div className={styles.blockHead}>
 					<h3 className={styles.blockTitle}>{t("toolbox")}</h3>
-					{toolbox.length > 0 && (
+					{toolbox.length > 0 && configEditable && (
 						<button
 							type="button"
 							className={styles.editBtn}
@@ -208,14 +219,16 @@ export function AbilityTab({
 						</span>
 						<div className={styles.emptyStateTitle}>{t("toolboxEmptyTitle")}</div>
 						<div className={styles.emptyStateHint}>{t("toolboxEmptyHint")}</div>
-						<button
-							type="button"
-							className={styles.outlineBtn}
-							data-agent-team-add-tool=""
-							onClick={() => sheet.open("add-tool")}
-						>
-							<AddIcon /> {t("add")}
-						</button>
+						{configEditable && (
+							<button
+								type="button"
+								className={styles.outlineBtn}
+								data-agent-team-add-tool=""
+								onClick={() => sheet.open("add-tool")}
+							>
+								<AddIcon /> {t("add")}
+							</button>
+						)}
 					</div>
 				) : (
 					<ul className={styles.itemList}>
@@ -230,14 +243,17 @@ export function AbilityTab({
 									</span>
 									{item.detail !== "" && <span className={styles.itemDetail}>{item.detail}</span>}
 								</span>
-								<button
-									type="button"
-									className={styles.removeBtn}
-									aria-label={t("remove")}
-									onClick={() => removeTool(item)}
-								>
-									<CloseSmallIcon />
-								</button>
+								{editConfig === undefined ? null : (
+									<button
+										type="button"
+										className={styles.removeBtn}
+										aria-label={t("remove")}
+										data-agent-team-remove-tool={item.name}
+										onClick={() => removeTool(item)}
+									>
+										<CloseSmallIcon />
+									</button>
+								)}
 							</li>
 						))}
 					</ul>
@@ -248,7 +264,7 @@ export function AbilityTab({
 			<section className={styles.block}>
 				<div className={styles.blockHead}>
 					<h3 className={styles.blockTitle}>{t("knowledge")}</h3>
-					{knowledge.length > 0 && (
+					{knowledge.length > 0 && configEditable && (
 						<button
 							type="button"
 							className={styles.editBtn}
@@ -266,14 +282,16 @@ export function AbilityTab({
 						</span>
 						<div className={styles.emptyStateTitle}>{t("knowledgeEmptyTitle")}</div>
 						<div className={styles.emptyStateHint}>{t("knowledgeEmptyHint")}</div>
-						<button
-							type="button"
-							className={styles.outlineBtn}
-							data-agent-team-add-knowledge=""
-							onClick={() => sheet.open("add-knowledge")}
-						>
-							<AddIcon /> {t("add")}
-						</button>
+						{configEditable && (
+							<button
+								type="button"
+								className={styles.outlineBtn}
+								data-agent-team-add-knowledge=""
+								onClick={() => sheet.open("add-knowledge")}
+							>
+								<AddIcon /> {t("add")}
+							</button>
+						)}
 					</div>
 				) : (
 					<ul className={styles.itemList}>
@@ -291,14 +309,17 @@ export function AbilityTab({
 									</span>
 									<span className={styles.itemDetail}>{item.target}</span>
 								</span>
-								<button
-									type="button"
-									className={styles.removeBtn}
-									aria-label={t("remove")}
-									onClick={() => removeKnowledge(item)}
-								>
-									<CloseSmallIcon />
-								</button>
+								{editConfig === undefined ? null : (
+									<button
+										type="button"
+										className={styles.removeBtn}
+										aria-label={t("remove")}
+										data-agent-team-remove-knowledge={item.title}
+										onClick={() => removeKnowledge(item)}
+									>
+										<CloseSmallIcon />
+									</button>
+								)}
 							</li>
 						))}
 					</ul>
@@ -307,12 +328,24 @@ export function AbilityTab({
 
 			{sheet.isOpen("add-tool") && (
 				<SheetFrame title={t("toolbox")} onClose={() => sheet.close()}>
-					<AddToolForm close={sheet.close} configHold={configHold} member={member} team={team} />
+					<AddToolForm
+						allowCreate={configMissing}
+						close={sheet.close}
+						configHold={configHold}
+						member={member}
+						team={team}
+					/>
 				</SheetFrame>
 			)}
 			{sheet.isOpen("add-knowledge") && (
 				<SheetFrame title={t("knowledge")} onClose={() => sheet.close()}>
-					<AddKnowledgeForm close={sheet.close} configHold={configHold} member={member} team={team} />
+					<AddKnowledgeForm
+						allowCreate={configMissing}
+						close={sheet.close}
+						configHold={configHold}
+						member={member}
+						team={team}
+					/>
 				</SheetFrame>
 			)}
 		</div>
@@ -334,11 +367,14 @@ function AddToolForm({
 	team,
 	member,
 	configHold,
+	allowCreate,
 	close,
 }: {
 	readonly team: WorkspaceId;
 	readonly member: MemberView;
 	readonly configHold: ConfigHold;
+	/** The member has no configuration yet (the list answered): adding makes it. */
+	readonly allowCreate: boolean;
 	readonly close: () => void;
 }) {
 	const { t } = useMessages(messages);
@@ -348,9 +384,10 @@ function AddToolForm({
 	const [name, setName] = useState("");
 	const [detail, setDetail] = useState("");
 	const edit = configHold.kind === "ready" ? configHold.held.can.edit : undefined;
+	const canSubmit = edit !== undefined || allowCreate;
 	const submit = async () => {
 		const trimmed = name.trim();
-		if (trimmed === "") return;
+		if (trimmed === "" || !canSubmit) return;
 		const detailText = detail.trim();
 		const result =
 			edit !== undefined
@@ -408,7 +445,7 @@ function AddToolForm({
 			/>
 			<Button
 				data-agent-team-tool-submit=""
-				disabled={name.trim() === ""}
+				disabled={name.trim() === "" || !canSubmit}
 				hierarchy="primary"
 				onClick={submit}
 				pending={action.pending}
@@ -425,11 +462,14 @@ function AddKnowledgeForm({
 	team,
 	member,
 	configHold,
+	allowCreate,
 	close,
 }: {
 	readonly team: WorkspaceId;
 	readonly member: MemberView;
 	readonly configHold: ConfigHold;
+	/** The member has no configuration yet (the list answered): adding makes it. */
+	readonly allowCreate: boolean;
 	readonly close: () => void;
 }) {
 	const { t } = useMessages(messages);
@@ -439,10 +479,11 @@ function AddKnowledgeForm({
 	const [title, setTitle] = useState("");
 	const [target, setTarget] = useState("");
 	const edit = configHold.kind === "ready" ? configHold.held.can.edit : undefined;
+	const canSubmit = edit !== undefined || allowCreate;
 	const submit = async () => {
 		const trimmedTitle = title.trim();
 		const trimmedTarget = target.trim();
-		if (trimmedTitle === "" || trimmedTarget === "") return;
+		if (trimmedTitle === "" || trimmedTarget === "" || !canSubmit) return;
 		const result =
 			edit !== undefined
 				? await action.run((ctx) => edit.addKnowledge({ kind, title: trimmedTitle, target: trimmedTarget }, ctx))
@@ -506,7 +547,7 @@ function AddKnowledgeForm({
 			/>
 			<Button
 				data-agent-team-knowledge-submit=""
-				disabled={title.trim() === "" || target.trim() === ""}
+				disabled={title.trim() === "" || target.trim() === "" || !canSubmit}
 				hierarchy="primary"
 				onClick={submit}
 				pending={action.pending}

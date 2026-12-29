@@ -14,10 +14,13 @@ import { messages } from "../messages.ts";
 export function AddMemberForm({
 	team,
 	office,
+	missing,
 	close,
 }: {
 	readonly team: WorkspaceId;
 	readonly office: Hold<typeof OfficeKind.contract, readonly []>;
+	/** The team's office list has answered with no office (a team made before the office kind existed). */
+	readonly missing: boolean;
 	readonly close: () => void;
 }) {
 	const { t } = useMessages(messages);
@@ -50,8 +53,7 @@ export function AddMemberForm({
 		);
 		if (result.kind === "done") close();
 	};
-	if (office.kind === "loading") return <Text>{t("loading")}</Text>;
-	if (edit === undefined) {
+	if (missing || (office.kind !== "loading" && edit === undefined)) {
 		return (
 			<Stack gap="small">
 				<Text>{t("officeMissing")}</Text>
@@ -62,6 +64,7 @@ export function AddMemberForm({
 			</Stack>
 		);
 	}
+	if (office.kind === "loading") return <Text>{t("loading")}</Text>;
 	return (
 		<Stack gap="small">
 			<Input

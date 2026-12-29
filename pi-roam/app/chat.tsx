@@ -73,6 +73,8 @@ export function ConversationChat({
 	}, [items.length, streaming.length, busy]);
 	if (mainHold.kind === "failed") return <ErrorLine text={mainHold.error} />;
 	if (mainHold.kind === "unavailable") return <NotAvailable />;
+	if (feed.kind === "failed") return <ErrorLine text={feed.error} />;
+	if (feed.kind === "unavailable") return <NotAvailable />;
 	return (
 		<div
 			className={className === undefined ? styles.chat : `${styles.chat} ${className}`}
@@ -94,7 +96,13 @@ export function ConversationChat({
 					) : null}
 				</div>
 			</div>
-			<ChatComposer busy={busy} placeholder={t("chatPlaceholder")} seed={seed} send={send} stop={stop} />
+			<ChatComposer
+				busy={busy}
+				placeholder={mode === "assistant" ? t("chatPlaceholder") : t("memberChatPlaceholder")}
+				seed={seed}
+				send={send}
+				stop={stop}
+			/>
 		</div>
 	);
 }
@@ -123,7 +131,12 @@ function ChatRow({
 			return (
 				<div className={styles.rowAssistant}>
 					<div className={styles.bubbleAssistant} data-agent-team-report="">
-						<div className={styles.reportTitle}>{item.title}</div>
+						<div className={styles.reportTitle}>
+							{item.title}
+							<span className={styles.reportLabel} data-agent-team-report-status={item.label}>
+								{item.label}
+							</span>
+						</div>
 						<Markdown breaks text={item.text} />
 					</div>
 				</div>
@@ -232,7 +245,10 @@ function ChatComposer({
 		const result = await action.run((ctx) =>
 			send.submit({ parts: [text], whenBusy: "steer", requestId: uuidv7() }, ctx),
 		);
-		if (result.kind === "done") setDraft("");
+		if (result.kind === "done") {
+			setDraft("");
+			if (inputRef.current !== null) inputRef.current.style.height = "auto";
+		}
 	};
 	const grow = (element: HTMLTextAreaElement) => {
 		element.style.height = "auto";
@@ -273,6 +289,7 @@ function ChatComposer({
 						type="button"
 						className={styles.composerStop}
 						aria-label={t("stop")}
+						data-agent-team-stop=""
 						title={t("stop")}
 						onClick={() => void action.run((ctx) => stop.abort(ctx))}
 					>

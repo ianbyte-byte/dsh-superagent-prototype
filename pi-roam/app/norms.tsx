@@ -40,10 +40,13 @@ export function NormsTab({
 	const text = hold.kind === "ready" ? hold.held.data.text : DEFAULT_NORMS;
 	const [editing, setEditing] = useState(false);
 	const [draft, setDraft] = useState("");
+	// Saving edits the norms thing, or makes one only when the list answered and the team has none yet.
+	const missing = instructions.kind === "ready" && row === undefined;
+	const edit = hold.kind === "ready" ? hold.held.can.edit : undefined;
+	const canSave = edit !== undefined || missing;
 	const save = async () => {
 		const next = draft.trim();
-		if (next === "") return;
-		const edit = hold.kind === "ready" ? hold.held.can.edit : undefined;
+		if (next === "" || !canSave) return;
 		const result =
 			edit !== undefined
 				? await action.run((ctx) => edit.set({ text: next }, ctx))
@@ -71,7 +74,7 @@ export function NormsTab({
 					<h3 className={styles.blockTitle}>
 						{t("teamNormsTitle")} <InfoIcon className={styles.infoIcon} />
 					</h3>
-					{editing ? null : (
+					{editing || !canSave ? null : (
 						<button
 							type="button"
 							className={styles.editBtn}
@@ -91,6 +94,7 @@ export function NormsTab({
 							aria-label={t("teamNormsTitle")}
 							data-agent-team-norms-input=""
 							disabled={action.pending}
+							placeholder={t("normsEditPlaceholder")}
 							onChange={(event) => setDraft(event.currentTarget.value)}
 							rows={7}
 							value={draft}
@@ -103,7 +107,7 @@ export function NormsTab({
 								type="button"
 								className={styles.primaryBtn}
 								data-agent-team-save-norms=""
-								disabled={draft.trim() === "" || action.pending}
+								disabled={draft.trim() === "" || !canSave || action.pending}
 								onClick={() => void save()}
 							>
 								{t("save")}

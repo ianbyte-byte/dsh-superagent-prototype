@@ -46,6 +46,7 @@ export function Workbench({
 	members,
 	tasks,
 	configs,
+	configsKnown,
 	picked,
 	openTasks,
 	onPickTask,
@@ -58,6 +59,8 @@ export function Workbench({
 	readonly members: readonly MemberView[];
 	readonly tasks: readonly TaskView[];
 	readonly configs: readonly ConfigView[];
+	/** The team's capability configuration list has answered (so a missing config is truly missing). */
+	readonly configsKnown: boolean;
 	readonly picked: Picked;
 	readonly openTasks: readonly TaskId[];
 	readonly onPickTask: (task: TaskId) => void;
@@ -192,13 +195,14 @@ export function Workbench({
 							{subTab === "ability" ? (
 								<AbilityTab
 									config={configs.find((config) => config.member === member.id)}
+									configKnown={configsKnown}
 									member={member}
 									onGoChat={onGoChat}
 									team={team}
 								/>
 							) : null}
 							{subTab === "norms" ? <NormsTab onGoChat={onGoChat} team={team} /> : null}
-							{subTab === "computer" ? <ComputerTab member={member} /> : null}
+							{subTab === "computer" ? <ComputerTab member={member} team={team} /> : null}
 						</div>
 					</div>
 				)}

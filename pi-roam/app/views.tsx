@@ -41,6 +41,19 @@ const COLUMNS: readonly {
 	{ id: "failed", key: "taskColFailed", statuses: ["failed"], tone: "negative" },
 ];
 
+/** A task's time as the board shows it: "Today 18:34", "Yesterday 09:10", or "12-28 18:04" for older days. */
+function taskTime(at: number, today: string, yesterday: string): string {
+	const date = new Date(at);
+	const now = new Date();
+	const sameDay = (a: Date, b: Date) =>
+		a.getFullYear() === b.getFullYear() && a.getMonth() === b.getMonth() && a.getDate() === b.getDate();
+	if (sameDay(date, now)) return `${today} ${formatClock(at)}`;
+	const before = new Date(now);
+	before.setDate(now.getDate() - 1);
+	if (sameDay(date, before)) return `${yesterday} ${formatClock(at)}`;
+	return `${date.getMonth() + 1}-${date.getDate()} ${formatClock(at)}`;
+}
+
 /** The icon of a board column's header, as the Trae board shows beside the status. */
 function ColumnIcon({ tone }: { readonly tone: "info" | "positive" | "neutral" | "negative" }) {
 	if (tone === "info") return <RefreshIcon />;
@@ -74,6 +87,7 @@ export function TasksView({
 	const statusLabel = status === "all" ? t("filterAllStatus") : t(statusKey(status));
 	const statusOptions = [
 		{ value: "all", label: t("filterAllStatus") },
+		{ value: "queued", label: t("statusQueued") },
 		{ value: "working", label: t("statusWorking") },
 		{ value: "done", label: t("statusDone") },
 		{ value: "blocked", label: t("statusBlocked") },
@@ -90,6 +104,7 @@ export function TasksView({
 						type="button"
 						className={styles.pageTab}
 						data-active={tab === "mine" ? "" : undefined}
+						data-agent-team-page-tab="mine"
 						onClick={() => setTab("mine")}
 					>
 						{t("filterMine")}
@@ -98,6 +113,7 @@ export function TasksView({
 						type="button"
 						className={styles.pageTab}
 						data-active={tab === "shared" ? "" : undefined}
+						data-agent-team-page-tab="shared"
 						onClick={() => setTab("shared")}
 					>
 						{t("tabsShared")}
@@ -116,6 +132,7 @@ export function TasksView({
 							<SearchIcon />
 							<input
 								aria-label={t("searchTasks")}
+								data-agent-team-search="tasks"
 								onChange={(event) => setQuery(event.currentTarget.value)}
 								placeholder={t("searchTasks")}
 								value={query}
@@ -126,6 +143,7 @@ export function TasksView({
 								type="button"
 								aria-label={t("viewBoard")}
 								data-active={view === "board" ? "" : undefined}
+								data-agent-team-view="board"
 								data-labeled=""
 								title={t("viewBoard")}
 								onClick={() => setView("board")}
@@ -137,6 +155,7 @@ export function TasksView({
 								type="button"
 								aria-label={t("viewList")}
 								data-active={view === "list" ? "" : undefined}
+								data-agent-team-view="list"
 								title={t("viewList")}
 								onClick={() => setView("list")}
 							>
@@ -151,7 +170,7 @@ export function TasksView({
 					<span className={styles.emptyStateIcon} aria-hidden="true">
 						<ViewAgendaIcon />
 					</span>
-					<span>{t("noContent")}</span>
+					<span>{t("sharedEmpty")}</span>
 				</div>
 			) : view === "board" ? (
 				<div className={styles.board}>
@@ -185,7 +204,7 @@ export function TasksView({
 												>
 													<span className={styles.boardCardTitle}>{task.title}</span>
 													<span className={styles.boardCardTime}>
-														<HistoryIcon /> {t("today")} {formatClock(task.updatedAt)}
+														<HistoryIcon /> {taskTime(task.updatedAt, t("today"), t("yesterday"))}
 													</span>
 													<span className={styles.boardCardFoot}>
 														<span className={styles.boardCardMember}>
@@ -308,6 +327,7 @@ export function ArtifactsView({
 						type="button"
 						className={styles.pageTab}
 						data-active={tab === "mine" ? "" : undefined}
+						data-agent-team-page-tab="mine"
 						onClick={() => setTab("mine")}
 					>
 						{t("filterCreated")}
@@ -316,6 +336,7 @@ export function ArtifactsView({
 						type="button"
 						className={styles.pageTab}
 						data-active={tab === "shared" ? "" : undefined}
+						data-agent-team-page-tab="shared"
 						onClick={() => setTab("shared")}
 					>
 						{t("tabsShared")}
@@ -330,6 +351,7 @@ export function ArtifactsView({
 									type="button"
 									className={styles.filterChip}
 									data-active={kind === item.id ? "" : undefined}
+									data-agent-team-kind={item.id}
 									onClick={() => setKind(item.id)}
 								>
 									{t(item.key)}
@@ -340,6 +362,7 @@ export function ArtifactsView({
 							<SearchIcon />
 							<input
 								aria-label={t("searchArtifacts")}
+								data-agent-team-search="artifacts"
 								onChange={(event) => setQuery(event.currentTarget.value)}
 								placeholder={t("searchArtifacts")}
 								value={query}
@@ -353,7 +376,7 @@ export function ArtifactsView({
 					<span className={styles.emptyStateIcon} aria-hidden="true">
 						<DescriptionIcon />
 					</span>
-					<span>{t("noContent")}</span>
+					<span>{t("sharedEmpty")}</span>
 				</div>
 			) : filtered.length === 0 ? (
 				<div className={styles.pageEmpty}>
@@ -408,11 +431,13 @@ export function FlowView({
 	members,
 	tasks,
 	onOpenMember,
+	onOpenTask,
 	onNew,
 }: {
 	readonly members: readonly MemberView[];
 	readonly tasks: readonly TaskView[];
 	readonly onOpenMember: (member: MemberId) => void;
+	readonly onOpenTask: (task: TaskId) => void;
 	readonly onNew: () => void;
 }) {
 	const { t } = useMessages(messages);
@@ -436,6 +461,7 @@ export function FlowView({
 						type="button"
 						className={styles.pageTab}
 						data-active={tab === "all" ? "" : undefined}
+						data-agent-team-flow-tab="all"
 						onClick={() => setTab("all")}
 					>
 						{t("filterAllStatus")}
@@ -444,6 +470,7 @@ export function FlowView({
 						type="button"
 						className={styles.pageTab}
 						data-active={tab === "mine" ? "" : undefined}
+						data-agent-team-flow-tab="mine"
 						onClick={() => setTab("mine")}
 					>
 						{t("filterCreated")}
@@ -452,6 +479,7 @@ export function FlowView({
 						type="button"
 						className={styles.pageTab}
 						data-active={tab === "shared" ? "" : undefined}
+						data-agent-team-flow-tab="shared"
 						onClick={() => setTab("shared")}
 					>
 						{t("tabsShared")}
@@ -463,7 +491,7 @@ export function FlowView({
 					<span className={styles.emptyStateIcon} aria-hidden="true">
 						<ViewAgendaIcon />
 					</span>
-					<span>{t("noContent")}</span>
+					<span>{t("sharedEmpty")}</span>
 				</div>
 			) : ordered.length === 0 ? (
 				<div className={styles.flowEmpty}>
@@ -503,7 +531,7 @@ export function FlowView({
 					</div>
 					<h3 className={styles.flowEmptyTitle}>{t("flowEmptyTitle")}</h3>
 					<p className={styles.flowEmptyDesc}>{t("flowEmptyDesc")}</p>
-					<button type="button" className={styles.flowNewBtn} onClick={onNew}>
+					<button type="button" className={styles.flowNewBtn} data-agent-team-flow-new="" onClick={onNew}>
 						<AddIcon /> {t("newFlow")}
 					</button>
 				</div>
@@ -520,12 +548,24 @@ export function FlowView({
 									<span className={styles.flowArrow} aria-hidden="true">
 										→
 									</span>
-									<button type="button" className={styles.flowChip} onClick={() => onOpenMember(task.member)}>
+									<button
+										type="button"
+										className={styles.flowChip}
+										data-agent-team-flow-member={task.member}
+										onClick={() => onOpenMember(task.member)}
+									>
 										<RoleIcon member={member ?? { name: task.memberName, assistant: false }} />{" "}
 										{task.memberName}
 									</button>
 								</div>
-								<div className={styles.flowTaskTitle}>{task.title}</div>
+								<button
+									type="button"
+									className={styles.flowTaskTitle}
+									data-agent-team-flow-task-open={task.id}
+									onClick={() => onOpenTask(task.id)}
+								>
+									{task.title}
+								</button>
 								<div className={styles.flowTaskMeta}>
 									<span className={styles.chip} data-status={task.status}>
 										{t(statusKey(task.status))}

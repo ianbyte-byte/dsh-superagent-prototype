@@ -1,0 +1,754 @@
+/* The Agent Team app: the rail, the team chat and the workbench side by side, and the overview screens beside the
+ * rail. Elanor's tokens only, so light and dark themes follow the page. */
+
+.app {
+	display: flex;
+	flex: 1;
+	min-block-size: 0;
+	background: var(--semantic-color-background-canvas);
+	color: var(--semantic-color-text-primary);
+	font: var(--semantic-typography-ui-secondary);
+}
+
+/* The left rail: the team's name, navigation and agent team. */
+.sidebar {
+	display: flex;
+	flex-direction: column;
+	flex: none;
+	inline-size: 17rem;
+	min-block-size: 0;
+	padding: var(--semantic-dimension-space-padding-medium);
+	gap: var(--semantic-dimension-space-gap-small);
+	border-inline-end: var(--semantic-dimension-border-width-small) solid var(--semantic-color-border-secondary);
+	overflow-y: auto;
+}
+
+.brand {
+	display: flex;
+	align-items: center;
+	gap: var(--semantic-dimension-space-gap-small);
+	inline-size: 100%;
+	padding: var(--semantic-dimension-space-padding-x-small);
+	border: none;
+	border-radius: var(--semantic-dimension-radius-medium);
+	background: transparent;
+	color: inherit;
+	text-align: start;
+	cursor: pointer;
+}
+
+.brand:hover {
+	background: var(--semantic-color-background-fill-ghost-hover);
+}
+
+.brandMark {
+	display: grid;
+	place-items: center;
+	flex: none;
+	inline-size: var(--semantic-dimension-size-medium);
+	block-size: var(--semantic-dimension-size-medium);
+	border-radius: var(--semantic-dimension-radius-medium);
+	background: var(--semantic-color-background-fill-primary-information);
+	color: var(--semantic-color-icon-on-secondary-fill-information);
+}
+
+.brandText {
+	display: flex;
+	flex-direction: column;
+	min-inline-size: 0;
+}
+
+.brandTitle {
+	font-weight: 600;
+}
+
+.brandTeam {
+	overflow: hidden;
+	color: var(--semantic-color-text-secondary);
+	font-size: 0.75rem;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+.nav {
+	display: flex;
+	flex-direction: column;
+	gap: 2px;
+	margin-block-start: var(--semantic-dimension-space-gap-x-small);
+}
+
+.navItem {
+	display: flex;
+	align-items: center;
+	gap: var(--semantic-dimension-space-gap-small);
+	inline-size: 100%;
+	padding: var(--semantic-dimension-space-padding-x-small) var(--semantic-dimension-space-padding-small);
+	border: none;
+	border-radius: var(--semantic-dimension-radius-medium);
+	background: transparent;
+	color: var(--semantic-color-text-secondary);
+	text-align: start;
+	cursor: pointer;
+}
+
+.navItem:hover {
+	background: var(--semantic-color-background-fill-ghost-hover);
+	color: var(--semantic-color-text-primary);
+}
+
+.navItem[data-active] {
+	background: var(--semantic-color-background-fill-selected);
+	color: var(--semantic-color-text-primary);
+	font-weight: 600;
+}
+
+.navItem svg {
+	inline-size: var(--semantic-dimension-size-icon-small);
+	block-size: var(--semantic-dimension-size-icon-small);
+	flex: none;
+}
+
+.sectionHead {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	margin-block-start: var(--semantic-dimension-space-gap-medium);
+	padding-inline: var(--semantic-dimension-space-padding-x-small);
+	color: var(--semantic-color-text-secondary);
+	font-size: 0.75rem;
+}
+
+.count {
+	color: var(--semantic-color-text-secondary);
+}
+
+.members {
+	display: flex;
+	flex-direction: column;
+	gap: 2px;
+}
+
+.memberRow {
+	position: relative;
+	display: flex;
+	align-items: flex-start;
+	gap: var(--semantic-dimension-space-gap-small);
+	inline-size: 100%;
+	padding: var(--semantic-dimension-space-padding-x-small) var(--semantic-dimension-space-padding-small);
+	border: none;
+	border-radius: var(--semantic-dimension-radius-medium);
+	background: transparent;
+	color: inherit;
+	text-align: start;
+	cursor: pointer;
+}
+
+.memberRow:hover {
+	background: var(--semantic-color-background-fill-ghost-hover);
+}
+
+.memberRow[data-active] {
+	background: var(--semantic-color-background-fill-selected);
+}
+
+.avatar {
+	display: grid;
+	place-items: center;
+	flex: none;
+	inline-size: var(--semantic-dimension-size-medium);
+	block-size: var(--semantic-dimension-size-medium);
+	border-radius: var(--semantic-dimension-radius-full);
+	background: var(--semantic-color-background-fill-secondary);
+	color: var(--semantic-color-text-secondary);
+	font-size: 0.75rem;
+	font-weight: 600;
+}
+
+.avatar[data-assistant] {
+	background: var(--semantic-color-background-fill-primary-information);
+	color: var(--semantic-color-icon-on-secondary-fill-information);
+}
+
+.avatar svg {
+	inline-size: var(--semantic-dimension-size-icon-small);
+	block-size: var(--semantic-dimension-size-icon-small);
+}
+
+.memberBody {
+	display: flex;
+	flex-direction: column;
+	flex: 1;
+	min-inline-size: 0;
+	gap: 2px;
+}
+
+.memberTop {
+	display: flex;
+	align-items: center;
+	gap: var(--semantic-dimension-space-gap-x-small);
+	min-inline-size: 0;
+}
+
+.memberName {
+	font-weight: 600;
+	white-space: nowrap;
+}
+
+.badge {
+	flex: none;
+	padding: 0 var(--semantic-dimension-space-padding-x-small);
+	border-radius: var(--semantic-dimension-radius-full);
+	background: var(--semantic-color-background-fill-ghost-information);
+	color: var(--semantic-color-text-information);
+	font-size: 0.6875rem;
+	line-height: 1.5;
+}
+
+.memberTime {
+	margin-inline-start: auto;
+	flex: none;
+	color: var(--semantic-color-text-secondary);
+	font-size: 0.6875rem;
+}
+
+.memberLine {
+	overflow: hidden;
+	color: var(--semantic-color-text-secondary);
+	font-size: 0.75rem;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+.statusDot {
+	position: absolute;
+	inset-block-start: 50%;
+	inset-inline-end: 4px;
+	inline-size: 6px;
+	block-size: 6px;
+	border-radius: var(--semantic-dimension-radius-full);
+	background: transparent;
+}
+
+.statusDot[data-working] {
+	background: var(--semantic-color-background-fill-primary-positive);
+}
+
+/* The team assistant's chat: header, transcript and composer. */
+.chatColumn {
+	display: flex;
+	flex-direction: column;
+	flex: 1;
+	min-inline-size: 0;
+	min-block-size: 0;
+	border-inline-end: var(--semantic-dimension-border-width-small) solid var(--semantic-color-border-secondary);
+}
+
+.chatHeader {
+	display: flex;
+	align-items: center;
+	flex: none;
+	gap: var(--semantic-dimension-space-gap-small);
+	padding: var(--semantic-dimension-space-padding-small) var(--semantic-dimension-space-padding-medium);
+	border-block-end: var(--semantic-dimension-border-width-small) solid var(--semantic-color-border-secondary);
+}
+
+.chatTitleBlock {
+	display: flex;
+	flex-direction: column;
+	min-inline-size: 0;
+}
+
+.chatTitle {
+	font-weight: 600;
+}
+
+.chatSubtitle {
+	color: var(--semantic-color-text-secondary);
+	font-size: 0.75rem;
+}
+
+.centerNote {
+	display: grid;
+	place-items: center;
+	flex: 1;
+	padding: var(--semantic-dimension-space-padding-large);
+	color: var(--semantic-color-text-secondary);
+}
+
+/* A session's transcript filling its pane above the composer. */
+.sessionChat {
+	display: flex;
+	flex-direction: column;
+	flex: 1;
+	min-block-size: 0;
+}
+
+/* The workbench: the assistant's workbench title, task tabs and the selected task or member. */
+.workbench {
+	display: flex;
+	flex-direction: column;
+	flex: 0 1 44%;
+	min-inline-size: 22rem;
+	max-inline-size: 46rem;
+	min-block-size: 0;
+}
+
+.workbenchHead {
+	display: flex;
+	flex-direction: column;
+	flex: none;
+	gap: var(--semantic-dimension-space-gap-x-small);
+	padding: var(--semantic-dimension-space-padding-small) var(--semantic-dimension-space-padding-medium);
+	border-block-end: var(--semantic-dimension-border-width-small) solid var(--semantic-color-border-secondary);
+}
+
+.workbenchTitle {
+	font-weight: 600;
+}
+
+.tabs {
+	display: flex;
+	gap: var(--semantic-dimension-space-gap-x-small);
+	overflow-x: auto;
+	scrollbar-width: none;
+}
+
+.tab {
+	display: inline-flex;
+	align-items: center;
+	flex: none;
+	gap: var(--semantic-dimension-space-gap-x-small);
+	max-inline-size: 13rem;
+	padding: 2px var(--semantic-dimension-space-padding-small);
+	border: var(--semantic-dimension-border-width-small) solid var(--semantic-color-border-secondary);
+	border-radius: var(--semantic-dimension-radius-medium);
+	background: transparent;
+	color: var(--semantic-color-text-secondary);
+	font: inherit;
+	font-size: 0.75rem;
+	cursor: pointer;
+}
+
+.tab:hover {
+	background: var(--semantic-color-background-fill-ghost-hover);
+	color: var(--semantic-color-text-primary);
+}
+
+.tab[aria-selected="true"] {
+	border-color: var(--semantic-color-border-primary);
+	background: var(--semantic-color-background-fill-secondary);
+	color: var(--semantic-color-text-primary);
+	font-weight: 600;
+}
+
+.tabDot {
+	flex: none;
+	inline-size: 6px;
+	block-size: 6px;
+	border-radius: var(--semantic-dimension-radius-full);
+	background: var(--semantic-color-border-primary);
+}
+
+.tabDot[data-status="working"],
+.tabDot[data-status="queued"] {
+	background: var(--semantic-color-background-fill-primary-information);
+}
+
+.tabDot[data-status="done"] {
+	background: var(--semantic-color-background-fill-primary-positive);
+}
+
+.tabDot[data-status="blocked"],
+.tabDot[data-status="failed"] {
+	background: var(--semantic-color-background-fill-primary-negative);
+}
+
+.tabTitle {
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+.workbenchBody {
+	display: flex;
+	flex-direction: column;
+	flex: 1;
+	min-block-size: 0;
+}
+
+.taskPane {
+	display: flex;
+	flex-direction: column;
+	flex: 1;
+	min-block-size: 0;
+}
+
+.taskCard {
+	display: flex;
+	flex-direction: column;
+	flex: none;
+	gap: var(--semantic-dimension-space-gap-x-small);
+	max-block-size: 45%;
+	padding: var(--semantic-dimension-space-padding-small) var(--semantic-dimension-space-padding-medium);
+	border-block-end: var(--semantic-dimension-border-width-small) solid var(--semantic-color-border-secondary);
+	overflow-y: auto;
+}
+
+.taskCardTop {
+	display: flex;
+	align-items: center;
+	gap: var(--semantic-dimension-space-gap-small);
+}
+
+.taskTitle {
+	font-weight: 600;
+}
+
+.role {
+	color: var(--semantic-color-text-secondary);
+	font-size: 0.75rem;
+}
+
+.chip {
+	flex: none;
+	padding: 0 var(--semantic-dimension-space-padding-x-small);
+	border-radius: var(--semantic-dimension-radius-full);
+	background: var(--semantic-color-background-fill-secondary);
+	color: var(--semantic-color-text-secondary);
+	font-size: 0.6875rem;
+	line-height: 1.5;
+}
+
+.chip[data-status="working"],
+.chip[data-status="queued"] {
+	background: var(--semantic-color-background-fill-ghost-information);
+	color: var(--semantic-color-text-information);
+}
+
+.chip[data-status="done"] {
+	background: var(--semantic-color-background-fill-ghost-positive);
+	color: var(--semantic-color-text-positive);
+}
+
+.chip[data-status="blocked"] {
+	background: var(--semantic-color-background-fill-ghost-warning-active);
+	color: var(--semantic-color-text-information);
+}
+
+.chip[data-status="failed"] {
+	background: var(--semantic-color-background-fill-ghost-negative);
+	color: var(--semantic-color-text-negative);
+}
+
+.brief {
+	margin: 0;
+	color: var(--semantic-color-text-secondary);
+	white-space: pre-wrap;
+}
+
+.label {
+	color: var(--semantic-color-text-secondary);
+	font-size: 0.6875rem;
+	font-weight: 600;
+}
+
+.result {
+	display: flex;
+	flex-direction: column;
+	gap: 2px;
+}
+
+.resultText {
+	margin: 0;
+	white-space: pre-wrap;
+}
+
+.activity {
+	margin: 0;
+	color: var(--semantic-color-text-secondary);
+	font-size: 0.75rem;
+}
+
+.artifactList {
+	display: flex;
+	flex-direction: column;
+	gap: 2px;
+	margin: 0;
+	padding: 0;
+	list-style: none;
+}
+
+.artifact {
+	display: flex;
+	align-items: baseline;
+	gap: var(--semantic-dimension-space-gap-x-small);
+	min-inline-size: 0;
+}
+
+.artifact code {
+	overflow: hidden;
+	font: var(--semantic-typography-code-secondary);
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+.artifactAction {
+	flex: none;
+	padding: 0 var(--semantic-dimension-space-padding-x-small);
+	border-radius: var(--semantic-dimension-radius-full);
+	background: var(--semantic-color-background-fill-secondary);
+	color: var(--semantic-color-text-secondary);
+	font-size: 0.6875rem;
+}
+
+.artifactAction[data-action="created"] {
+	background: var(--semantic-color-background-fill-ghost-positive);
+	color: var(--semantic-color-text-positive);
+}
+
+.artifactAction[data-action="edited"] {
+	background: var(--semantic-color-background-fill-ghost-information);
+	color: var(--semantic-color-text-information);
+}
+
+.artifactAction[data-action="deleted"] {
+	background: var(--semantic-color-background-fill-ghost-negative);
+	color: var(--semantic-color-text-negative);
+}
+
+.empty {
+	display: grid;
+	place-items: center;
+	flex: 1;
+	padding: var(--semantic-dimension-space-padding-large);
+	color: var(--semantic-color-text-secondary);
+	text-align: center;
+}
+
+/* The overview screens beside the rail: tasks, artifacts, agent flow. */
+.main {
+	display: flex;
+	flex: 1;
+	min-inline-size: 0;
+	min-block-size: 0;
+	overflow-y: auto;
+}
+
+.page {
+	display: flex;
+	flex-direction: column;
+	flex: 1;
+	gap: var(--semantic-dimension-space-gap-medium);
+	min-inline-size: 0;
+	max-inline-size: 64rem;
+	margin-inline: auto;
+	padding: var(--semantic-dimension-space-padding-large);
+}
+
+.pageHeader {
+	display: flex;
+	flex-direction: column;
+	gap: var(--semantic-dimension-space-gap-x-small);
+}
+
+.pageTitle {
+	margin: 0;
+	font: var(--semantic-typography-heading-app-3);
+}
+
+.pageHint {
+	margin: 0;
+	color: var(--semantic-color-text-secondary);
+}
+
+.emptyText {
+	margin: 0;
+	padding-block: var(--semantic-dimension-space-padding-large);
+	color: var(--semantic-color-text-secondary);
+}
+
+.taskList,
+.artifactTable,
+.teamList {
+	display: flex;
+	flex-direction: column;
+	gap: var(--semantic-dimension-space-gap-x-small);
+	margin: 0;
+	padding: 0;
+	list-style: none;
+}
+
+.taskRow,
+.artifactRow {
+	display: flex;
+	align-items: center;
+	gap: var(--semantic-dimension-space-gap-small);
+	inline-size: 100%;
+	padding: var(--semantic-dimension-space-padding-small) var(--semantic-dimension-space-padding-medium);
+	border: var(--semantic-dimension-border-width-small) solid var(--semantic-color-border-secondary);
+	border-radius: var(--semantic-dimension-radius-medium);
+	background: var(--semantic-color-background-surface);
+	color: inherit;
+	font: inherit;
+	text-align: start;
+	cursor: pointer;
+}
+
+.taskRow:hover,
+.artifactRow:hover {
+	background: var(--semantic-color-background-fill-ghost-hover);
+}
+
+.taskRowBody {
+	display: flex;
+	flex-direction: column;
+	flex: 1;
+	min-inline-size: 0;
+	gap: 2px;
+}
+
+.taskRowTitle {
+	font-weight: 600;
+}
+
+.taskRowMeta,
+.artifactMeta {
+	overflow: hidden;
+	color: var(--semantic-color-text-secondary);
+	font-size: 0.75rem;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+.time {
+	flex: none;
+	color: var(--semantic-color-text-secondary);
+	font-size: 0.75rem;
+}
+
+.artifactRow {
+	align-items: baseline;
+}
+
+.artifactPath {
+	flex: 1;
+	min-inline-size: 0;
+	overflow: hidden;
+	font: var(--semantic-typography-code-secondary);
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+/* The agent flow: you → the team assistant → the members. */
+.flow {
+	display: flex;
+	align-items: flex-start;
+	gap: var(--semantic-dimension-space-gap-small);
+	overflow-x: auto;
+	padding-block: var(--semantic-dimension-space-padding-small);
+}
+
+.flowColumn {
+	display: flex;
+	flex-direction: column;
+	gap: var(--semantic-dimension-space-gap-small);
+	flex: 0 0 14rem;
+}
+
+.flowMembers {
+	flex: 1 1 16rem;
+}
+
+.flowNode {
+	display: flex;
+	flex-direction: column;
+	gap: var(--semantic-dimension-space-gap-x-small);
+	padding: var(--semantic-dimension-space-padding-small) var(--semantic-dimension-space-padding-medium);
+	border: var(--semantic-dimension-border-width-small) solid var(--semantic-color-border-secondary);
+	border-radius: var(--semantic-dimension-radius-medium);
+	background: var(--semantic-color-background-surface);
+	color: inherit;
+	font: inherit;
+	text-align: start;
+}
+
+.flowMemberNode {
+	cursor: pointer;
+}
+
+.flowMemberNode:hover {
+	background: var(--semantic-color-background-fill-ghost-hover);
+}
+
+.flowNode[data-flow-node="assistant"] {
+	border-color: var(--semantic-color-border-information);
+	background: var(--semantic-color-background-fill-ghost-information);
+}
+
+.flowNodeTitle {
+	font-weight: 600;
+}
+
+.flowNodeHint,
+.flowCount {
+	color: var(--semantic-color-text-secondary);
+	font-size: 0.75rem;
+}
+
+.flowArrow {
+	display: grid;
+	place-items: center;
+	flex: none;
+	block-size: 4rem;
+	color: var(--semantic-color-text-secondary);
+}
+
+/* At home: the teams list and the New team sheet. */
+.home {
+	display: flex;
+	flex-direction: column;
+	gap: var(--semantic-dimension-space-gap-large);
+	inline-size: 100%;
+	max-inline-size: 48rem;
+	margin-inline: auto;
+	padding: var(--semantic-dimension-space-padding-large);
+}
+
+.homeHead {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: var(--semantic-dimension-space-gap-medium);
+}
+
+.homeHeading {
+	display: flex;
+	align-items: center;
+	gap: var(--semantic-dimension-space-gap-small);
+}
+
+.homeMark {
+	display: grid;
+	place-items: center;
+	inline-size: var(--semantic-dimension-size-large);
+	block-size: var(--semantic-dimension-size-large);
+	border-radius: var(--semantic-dimension-radius-medium);
+	background: var(--semantic-color-background-fill-primary-information);
+	color: var(--semantic-color-icon-on-secondary-fill-information);
+}
+
+.homeTitle {
+	margin: 0;
+	font: var(--semantic-typography-heading-app-2);
+}
+
+@media (max-width: 900px) {
+	.sidebar {
+		inline-size: 13rem;
+	}
+
+	.workbench {
+		flex-basis: 50%;
+		min-inline-size: 16rem;
+	}
+}
